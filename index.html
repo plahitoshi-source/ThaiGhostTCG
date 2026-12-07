@@ -839,14 +839,23 @@
           }
         });
 
+        let cred = null;
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
+          cred = await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          await signInAnonymously(auth);
+          cred = await signInAnonymously(auth);
+        }
+
+        if (cred && cred.user && !currentUser) {
+          currentUser = cred.user;
+          if (statusPill) statusPill.textContent = '🟢 เชื่อมต่อคลาวด์สำเร็จ (Online Sync)';
+          if (userDisp) userDisp.textContent = currentUser.uid.slice(0, 10) + '...';
+          subscribeCloudPublicCards();
+          subscribeCloudUserDecks(currentUser.uid);
         }
       } catch (err) {
         console.warn('Cloud init fallback:', err);
-        if (statusPill) statusPill.textContent = '🟢 พร้อมเล่น (โหลดรูปจาก cards/*.png)';
+        if (statusPill) statusPill.textContent = '⚠️ เชื่อมต่อคลาวด์ไม่ได้ (เช็ก Auth/Firestore ใน Firebase)';
         if (userDisp) userDisp.textContent = 'Local-Mode';
       }
       renderAllUiPanels();
@@ -2473,16 +2482,39 @@
 
     window.applyCustomCloudConfig = function () {
       const raw = (document.getElementById('custom-firebase-config-input')?.value || '').trim();
+      if (!raw) {
+        showToast('⚠️ กรุณาวางโค้ด firebaseConfig ก่อนกดเชื่อมต่อ', true);
+        return;
+      }
+
       try {
-        const parsed = JSON.parse(raw);
-        if (!parsed.apiKey || !parsed.projectId) throw new Error('Invalid');
+        let parsed = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (jsonErr) {
+          // รองรับโค้ดที่ก๊อปปี้มาจาก Firebase Console เช่น const firebaseConfig = { apiKey: "...", ... };
+          const cleaned = raw
+            .replace(/^\s*(?:export\s+)?(?:const|let|var)\s+firebaseConfig\s*=\s*/i, '')
+            .replace(/;\s*$/, '')
+            .replace(/\/\/[^\n]*/g, '')
+            .replace(/,\s*([}\]])/g, '$1');
+
+          const braceMatch = cleaned.match(/\{[\s\S]*\}/);
+          const targetObjStr = braceMatch ? braceMatch[0] : cleaned;
+          parsed = Function('"use strict"; return (' + targetObjStr + ');')();
+        }
+
+        if (!parsed || typeof parsed !== 'object' || !parsed.apiKey || !parsed.projectId) {
+          throw new Error('Missing apiKey or projectId');
+        }
+
         localStorage.setItem('thai_ghost_tcg_firebase_cfg', JSON.stringify(parsed));
         firebaseConfig = parsed;
         window.closeConfigModal();
         initCloudServices();
         showToast('✅ บันทึกและเชื่อมต่อฐานข้อมูลออนไลน์สำเร็จ!');
       } catch (e) {
-        showToast('❌ รูปแบบ JSON Config ไม่ถูกต้อง', true);
+        showToast('❌ รูปแบบ Config ไม่ถูกต้อง กรุณาวางส่วน { apiKey: "...", projectId: "..." }', true);
       }
     };
 
