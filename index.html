@@ -86,6 +86,9 @@
           <button type="button" onclick="openConfigModal()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-[10px] font-bold cursor-pointer">
             ⚙️ ตั้งค่าออนไลน์ (สำหรับเว็บส่วนตัว)
           </button>
+        </div>
+      </div>
+
       <!-- ปุ่มสลับ 4 โหมดหลัก (ดูง่าย กดเข้าเล่นกับ AI ได้ทันที) -->
       <nav class="flex flex-wrap items-center gap-2">
         <button type="button" id="nav-solo-btn" onclick="openSoloAiDirectly()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-300 shadow-lg transition cursor-pointer">
@@ -98,7 +101,7 @@
           🃏 จัดเด็ค 40+10 (<span id="saved-decks-count">0</span>)
         </button>
         <button type="button" id="nav-db-btn" onclick="switchHubTab('db')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 border border-amber-300 shadow transition cursor-pointer">
-          🗄️ คลังการ์ด (<span id="cloud-art-count">0</span>/64)
+          🗄️ คลังการ์ด (<span id="cloud-art-count">64</span>/64)
         </button>
       </nav>
     </header>
@@ -111,7 +114,7 @@
         <div>
           <h2 class="text-base font-extrabold text-amber-300">🗄️ คลังการ์ดทั้งหมด 64 แบบ (Set 1–4 + การ์ดมานา)</h2>
           <p class="text-xs text-slate-300 mt-0.5">
-            แสดงภาพประกอบจริงจากคลังรูปภาพการ์ด (<code class="text-amber-300">cards/001.png</code> – <code class="text-amber-300">060.png</code>, <code class="text-amber-300">M01.png</code> – <code class="text-amber-300">M04.png</code>) กดปุ่ม <strong>🔍 ซูม</strong> เพื่อดูรายละเอียดสกิลเต็มใบ
+            แสดงภาพประกอบจริงจากโฟลเดอร์ <code class="text-amber-300">cards/001.png</code> – <code class="text-amber-300">060.png</code>, <code class="text-amber-300">M01.png</code> – <code class="text-amber-300">M04.png</code> กดปุ่ม <strong>🔍 ซูม</strong> เพื่อดูรายละเอียดสกิลเต็มใบ
           </p>
         </div>
 
@@ -590,105 +593,9 @@
     };
 
     // =========================================================================
-    // 2. ระบบภาพประกอบถาวร 3 ชั้น (โฟลเดอร์ cards/ -> Cloud & IndexedDB -> ภาพเวกเตอร์ 64 ใบ)
+    // 2. ระบบภาพประกอบถาวร (โฟลเดอร์ cards/*.png -> Cloud -> ภาพเวกเตอร์สำรอง)
     // =========================================================================
     const fallbackVectorCache = {};
-    const folderProbeStatus = {}; // 'pending' | 'found' | 'missing'
-    const folderResolvedUrl = {};
-
-    // ระบบ IndexedDB เก็บรูปถาวรในเครื่อง (กันรูปหายเวลาเปิดออฟไลน์หรือรีเฟรชหน้า)
-    const IDB_NAME = 'ThaiGhostTCG_PermanentArt_DB';
-    const IDB_STORE = 'card_artworks';
-
-    function openLocalArtIDB() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const idb = e.target.result;
-          if (!idb.objectStoreNames.contains(IDB_STORE)) {
-            idb.createObjectStore(IDB_STORE);
-          }
-        };
-        req.onsuccess = (e) => resolve(e.target.result);
-        req.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    async function saveArtToLocalIDB(cardNum, dataUrl) {
-      try {
-        const idb = await openLocalArtIDB();
-        const tx = idb.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(dataUrl, cardNum);
-      } catch (e) {}
-    }
-
-    async function loadAllArtsFromLocalIDB() {
-      try {
-        const idb = await openLocalArtIDB();
-        return await new Promise((resolve) => {
-          const tx = idb.transaction(IDB_STORE, 'readonly');
-          const store = tx.objectStore(IDB_STORE);
-          const req = store.openCursor();
-          let loaded = 0;
-          req.onsuccess = (e) => {
-            const cursor = e.target.result;
-            if (cursor) {
-              if (!cloudCardArtMap[cursor.key]) {
-                cloudCardArtMap[cursor.key] = cursor.value;
-                loaded++;
-              }
-              cursor.continue();
-            } else {
-              resolve(loaded);
-            }
-          };
-          req.onerror = () => resolve(0);
-        });
-      } catch (e) {
-        return 0;
-      }
-    }
-
-    // ตรวจสอบไฟล์รูปถาวรในโฟลเดอร์ cards/ หรือหน้าหลักของ Repository (รองรับทั้ง .png, .PNG, .jpg, .webp)
-    function probeStaticFolderArts() {
-      if (window.location.protocol === 'about:' || window.location.protocol === 'data:') return;
-      cardsState.forEach((card) => {
-        const cleanId = card.num.replace('#', '');
-        const candidates = [
-          `cards/${cleanId}.png`,
-          `cards/${cleanId}.PNG`,
-          `${cleanId}.png`,
-          `${cleanId}.PNG`,
-          `cards/${cleanId}.jpg`,
-          `cards/${cleanId}.webp`
-        ];
-        folderProbeStatus[card.num] = 'pending';
-
-        const tryCandidate = (idx) => {
-          if (idx >= candidates.length) {
-            folderProbeStatus[card.num] = 'missing';
-            delete folderResolvedUrl[card.num];
-            renderAllUiPanels();
-            return;
-          }
-          const img = new Image();
-          img.onload = () => {
-            folderProbeStatus[card.num] = 'found';
-            folderResolvedUrl[card.num] = candidates[idx];
-            if (!cloudCardArtMap[card.num]) {
-              cloudCardArtMap[card.num] = candidates[idx];
-              const artCountEl = document.getElementById('cloud-art-count');
-              if (artCountEl) artCountEl.textContent = Object.keys(cloudCardArtMap).length;
-              renderAllUiPanels();
-            }
-          };
-          img.onerror = () => tryCandidate(idx + 1);
-          img.src = candidates[idx];
-        };
-        tryCandidate(0);
-      });
-    }
 
     function getFallbackCardArt(cardNum) {
       if (fallbackVectorCache[cardNum]) return fallbackVectorCache[cardNum];
@@ -790,7 +697,12 @@
     }
 
     function resolveCardImage(cardNum) {
-      return cloudCardArtMap[cardNum] || folderResolvedUrl[cardNum] || getFallbackCardArt(cardNum);
+      if (cloudCardArtMap[cardNum]) return cloudCardArtMap[cardNum];
+      if (window.location.protocol === 'about:' || window.location.protocol === 'data:') {
+        return getFallbackCardArt(cardNum);
+      }
+      const cleanId = cardNum.replace('#', '');
+      return `cards/${cleanId}.png`;
     }
 
     // =========================================================================
@@ -852,15 +764,9 @@
       const statusPill = document.getElementById('cloud-status-pill');
       const userDisp = document.getElementById('user-id-display');
 
-      // โหลดรูปภาพที่เคยบันทึกถาวรในเครื่อง (IndexedDB) และตรวจสอบโฟลเดอร์ cards/ ก่อนทันที
-      await loadAllArtsFromLocalIDB();
-      probeStaticFolderArts();
-      const initialArtCountEl = document.getElementById('cloud-art-count');
-      if (initialArtCountEl) initialArtCountEl.textContent = Object.keys(cloudCardArtMap).length;
-
       if (!firebaseConfig) {
-        if (statusPill) statusPill.textContent = '🟡 โหมดออฟไลน์ (พร้อมดวล AI & จัดเด็ค)';
-        if (userDisp) userDisp.textContent = 'Local-Player';
+        if (statusPill) statusPill.textContent = '🟢 พร้อมเล่น (โหลดรูปจาก cards/*.png)';
+        if (userDisp) userDisp.textContent = 'GitHub-Player';
         renderAllUiPanels();
         return;
       }
@@ -887,8 +793,8 @@
         }
       } catch (err) {
         console.warn('Cloud init fallback:', err);
-        if (statusPill) statusPill.textContent = '🟡 โหมดออฟไลน์ (พร้อมดวล AI)';
-        if (userDisp) userDisp.textContent = 'Offline-Mode';
+        if (statusPill) statusPill.textContent = '🟢 พร้อมเล่น (โหลดรูปจาก cards/*.png)';
+        if (userDisp) userDisp.textContent = 'Local-Mode';
       }
       renderAllUiPanels();
     }
@@ -905,11 +811,8 @@
           }
           if (data.artDataUrl) {
             cloudCardArtMap[data.num] = data.artDataUrl;
-            saveArtToLocalIDB(data.num, data.artDataUrl);
           }
         });
-        const artCountEl = document.getElementById('cloud-art-count');
-        if (artCountEl) artCountEl.textContent = Object.keys(cloudCardArtMap).length;
         renderAllUiPanels();
       }, (err) => console.warn('Cards snapshot error:', err));
     }
@@ -991,164 +894,6 @@
       renderCloudDatabaseGrid();
     };
 
-    function compressImageFile(file, maxW = 420, quality = 0.78) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxW / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    window.handleCloudBatchUpload = async function (event) {
-      const files = Array.from(event.target.files || []);
-      if (files.length === 0) return;
-
-      let count = 0;
-      for (const file of files) {
-        const upper = file.name.toUpperCase();
-        let target = null;
-        const mMatch = upper.match(/M0?[1-4]/);
-        if (mMatch) {
-          const code = '#' + (mMatch[0].length === 2 ? mMatch[0][0] + '0' + mMatch[0][1] : mMatch[0]);
-          target = cardsState.find(c => c.num === code);
-        }
-        if (!target) {
-          const nMatch = upper.match(/(?<!\d)(0[0-6]\d|[1-6]\d)(?!\d)/);
-          if (nMatch) {
-            const padded = '#' + nMatch[1].padStart(3, '0');
-            target = cardsState.find(c => c.num === padded);
-          }
-        }
-        if (target) {
-          try {
-            const dataUrl = await compressImageFile(file);
-            cloudCardArtMap[target.num] = dataUrl;
-            await saveArtToLocalIDB(target.num, dataUrl);
-            if (db && currentUser) {
-              const docId = target.num.replace('#', '');
-              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tcg_cards', docId), {
-                ...target,
-                artDataUrl: dataUrl,
-                updatedAt: Date.now()
-              }, { merge: true });
-            }
-            count++;
-          } catch (e) {}
-        }
-      }
-      const artCountEl = document.getElementById('cloud-art-count');
-      if (artCountEl) artCountEl.textContent = Object.keys(cloudCardArtMap).length;
-      renderCloudDatabaseGrid();
-      showToast(`📂 อัปโหลดและจับคู่รูปสำเร็จ ${count} ใบ!`);
-      event.target.value = '';
-    };
-
-    window.uploadSingleCardArt = async function (cardNum, event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      try {
-        const dataUrl = await compressImageFile(file);
-        cloudCardArtMap[cardNum] = dataUrl;
-        await saveArtToLocalIDB(cardNum, dataUrl);
-        const target = cardsState.find(c => c.num === cardNum);
-        if (db && currentUser && target) {
-          const docId = cardNum.replace('#', '');
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tcg_cards', docId), {
-            ...target,
-            artDataUrl: dataUrl,
-            updatedAt: Date.now()
-          }, { merge: true });
-        }
-        const artCountEl = document.getElementById('cloud-art-count');
-        if (artCountEl) artCountEl.textContent = Object.keys(cloudCardArtMap).length;
-        renderCloudDatabaseGrid();
-        showToast(`🖼️ บันทึกรูปภาพของ ${cardNum} เรียบร้อย!`);
-      } catch (e) {
-        showToast('❌ อัปโหลดรูปไม่สำเร็จ', true);
-      }
-      event.target.value = '';
-    };
-
-    window.syncAllCardEditsToCloud = async function () {
-      if (!db || !currentUser) {
-        showToast('💾 บันทึกการแก้ไขในหน่วยความจำเครื่องเรียบร้อย (โหมดออฟไลน์)');
-        return;
-      }
-      try {
-        for (const card of cardsState) {
-          const docId = card.num.replace('#', '');
-          const payload = { ...card, updatedAt: Date.now() };
-          if (cloudCardArtMap[card.num]) payload.artDataUrl = cloudCardArtMap[card.num];
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tcg_cards', docId), payload, { merge: true });
-        }
-        showToast('☁️ ซิงค์ข้อมูลการ์ดทั้งหมด 64 ใบขึ้นคลาวด์สำเร็จ!');
-      } catch (e) {
-        showToast('❌ ซิงค์ขึ้นคลาวด์ไม่สำเร็จ', true);
-      }
-    };
-
-    window.exportCardDatabaseJson = function () {
-      const payload = {
-        version: 'ThaiGhostTCG_v1',
-        cards: cardsState,
-        artworks: cloudCardArtMap
-      };
-      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'ThaiGhostTCG_Database_64.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('💾 ส่งออกไฟล์สำรองฐานข้อมูลเรียบร้อย!');
-    };
-
-    window.importCardDatabaseJson = function (event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (Array.isArray(parsed.cards)) {
-            parsed.cards.forEach(item => {
-              const idx = cardsState.findIndex(c => c.num === item.num);
-              if (idx !== -1) cardsState[idx] = { ...cardsState[idx], ...item };
-            });
-          }
-          if (parsed.artworks) {
-            Object.assign(cloudCardArtMap, parsed.artworks);
-            for (const [num, url] of Object.entries(parsed.artworks)) {
-              await saveArtToLocalIDB(num, url);
-            }
-          }
-          renderAllUiPanels();
-          await window.syncAllCardEditsToCloud();
-          showToast('📥 กู้คืนฐานข้อมูลและรูปภาพสำเร็จ!');
-        } catch (err) {
-          showToast('❌ ไฟล์สำรองไม่ถูกต้อง', true);
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    };
-
     function renderCloudDatabaseGrid() {
       const grid = document.getElementById('cloud-cards-grid');
       if (!grid) return;
@@ -1173,7 +918,7 @@
             <button type="button" class="insp-trigger px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 font-bold cursor-pointer">🔍 ซูม</button>
           </div>
           <div class="relative w-full h-36 rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
-            <img src="${artSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}';" alt="${card.name}" class="w-full h-full object-cover" />
+            <img src="${artSrc}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackSrc}';" alt="${card.name}" class="w-full h-full object-cover" />
           </div>
           <div class="font-extrabold text-sm text-amber-300 truncate">${card.name}</div>
           <div class="text-[11px] text-slate-300 line-clamp-2 min-h-[32px]"><strong>${card.skillTitle}</strong> ${card.skillDesc}</div>
@@ -1487,7 +1232,6 @@
       const txt = `${card.skillTitle} ${card.skillDesc}`;
       const hasRush = txt.includes('พุ่งโจมตี');
       const hasGuard = txt.includes('ตั้งรับ');
-      // แนวทางที่ 3: วิญญาณสายตั้งรับ/อาวุธศักดิ์สิทธิ์ มีสกิล "สวนกลับก่อน (First Strike)"
       const hasFirstStrike = hasGuard || card.num === '#004' || card.num === '#034' || card.num === '#049';
       return {
         num: card.num,
@@ -1808,7 +1552,6 @@
       renderOnlineArena();
     };
 
-    // แนวทางที่ 2: หมอบการ์ดอาคมคว่ำหน้าไว้ใน Trap Zone (1 มานา)
     window.setSelectedSpellAsTrap = async function () {
       if (!currentRoomData || currentRoomData.status !== 'playing' || currentRoomData.activeRole !== activeRoomRole) return;
       if (currentRoomData.pendingAttack) return;
@@ -1866,7 +1609,6 @@
       const oppRole = myRole === 'host' ? 'guest' : 'host';
       const mySide = currentRoomData[myRole];
 
-      // 1. เล่นการ์ดจากมือลงเลนฝั่งเรา
       if (onlineSelectedHandIdx !== null) {
         const cardNum = mySide.hand[onlineSelectedHandIdx];
         const card = cardsState.find(c => c.num === cardNum);
@@ -1952,7 +1694,6 @@
         }
       }
 
-      // 2. โหมดย้ายเลนข้างเคียง (Shift Lane)
       if (onlineShiftMode && onlineSelectedLaneIdx !== null) {
         const fromIdx = onlineSelectedLaneIdx;
         if (Math.abs(laneIdx - fromIdx) !== 1 || mySide.lanes[laneIdx] !== null) {
@@ -1972,7 +1713,6 @@
         return;
       }
 
-      // 3. เลือกวิญญาณบนสนามเพื่อสั่งโจมตีหรือย้ายเลน
       const unit = mySide.lanes[laneIdx];
       onlineShiftMode = false;
       onlineSelectedLaneIdx = unit ? (onlineSelectedLaneIdx === laneIdx ? null : laneIdx) : null;
@@ -1986,7 +1726,6 @@
       const mySide = currentRoomData[myRole];
       const oppSide = currentRoomData[oppRole];
 
-      // 1. ร่ายอาคมโจมตีใส่ศัตรู
       if (onlineSelectedHandIdx !== null) {
         const cardNum = mySide.hand[onlineSelectedHandIdx];
         const card = cardsState.find(c => c.num === cardNum);
@@ -2030,7 +1769,6 @@
         return;
       }
 
-      // 2. สั่งวิญญาณโจมตี (เปิดจังหวะขัดการโจมตีทั้ง 3 แนวทาง)
       if (onlineSelectedLaneIdx === null) {
         showToast('👆 คลิกเลือกวิญญาณฝั่งคุณก่อนสั่งโจมตี', true);
         return;
@@ -2072,7 +1810,6 @@
       }
     }
 
-    // ฟังก์ชันประมวลผลการโจมตีหลังจากผ่านช่วงขัดจังหวะ (Combat Counter Resolution)
     async function executePendingCombatResolution(roomSnapshot, counterAction = 'none', counterParam = null) {
       let shouldResumeAi = false;
       await pushRoomUpdate((room) => {
@@ -2087,7 +1824,6 @@
 
         if (!atk) return;
 
-        // ประมวลผลการขัดจังหวะของฝ่ายรับ (ทั้ง 3 แนวทาง)
         if (counterAction === 'trap' && typeof counterParam === 'number') {
           o.traps = o.traps || [];
           const trapNum = o.traps[counterParam];
@@ -2150,7 +1886,6 @@
           }
         }
 
-        // ดำเนินการปะทะจริง
         atk.canAttack = false;
         const def = o.lanes[targetLane];
         if (def) {
@@ -2158,7 +1893,6 @@
           const dToAtk = def.currentAtk;
           const overflow = Math.max(0, dToDef - def.currentHp);
 
-          // แนวทางที่ 3: สกิล "สวนกลับก่อน (First Strike)" ของฝ่ายตั้งรับ
           if (def.hasFirstStrike && dToAtk >= atk.currentHp) {
             atk.currentHp -= dToAtk;
             prependLog(room, `🛡️⚡ [สวนกลับก่อน!] ${def.name} ฟันสวนทำลาย ${atk.name} ก่อนโดยไม่เสีย HP เลย!`, 'text-emerald-300 font-extrabold');
@@ -2226,7 +1960,6 @@
           const ai = room.guest;
           const player = room.host;
 
-          // ลงการ์ดเฉพาะช่วงเริ่มเทิร์น AI (ไม่ลงซ้ำตอนกลับมาจากขัดจังหวะ)
           if (!isResumeAfterCounter) {
             let guard = 0;
             while (guard < 8) {
@@ -2266,7 +1999,6 @@
             }
           }
 
-          // AI สั่งโจมตีทีละเลน (เปิดโอกาสให้ผู้เล่นขัดการโจมตีได้ทั้ง 3 แนวทาง)
           for (let lane = 0; lane < 5; lane++) {
             if (room.status !== 'playing') break;
             const atk = ai.lanes[lane];
@@ -2348,7 +2080,9 @@
       document.getElementById('insp-skill-title').textContent = base.skillTitle;
       document.getElementById('insp-skill-desc').textContent = base.skillDesc;
       document.getElementById('insp-flavor').textContent = base.flavor;
-      document.getElementById('insp-art-box').innerHTML = `<img src="${resolveCardImage(base.num)}" class="w-full h-full object-cover" />`;
+      const artSrc = resolveCardImage(base.num);
+      const fallbackSrc = getFallbackCardArt(base.num);
+      document.getElementById('insp-art-box').innerHTML = `<img src="${artSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}';" class="w-full h-full object-cover" />`;
 
       const stats = document.getElementById('insp-stats');
       if (base.theme === 'spirit' || base.theme === 'relic') {
@@ -2394,6 +2128,7 @@
       }
 
       const artSrc = resolveCardImage(unit.num);
+      const fallbackSrc = getFallbackCardArt(unit.num);
       const readyGlow = !isOpp && isMyTurn && unit.canAttack ? 'border-emerald-400 ready-glow' : '';
       const borderStyle = isSelected
         ? 'border-amber-400 ring-2 ring-amber-400 -translate-y-1'
@@ -2405,7 +2140,7 @@
           <span class="font-extrabold text-amber-300 truncate">${unit.name}</span>
           <button type="button" class="insp-btn px-1 rounded bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 text-[9px] font-bold shrink-0">🔍</button>
         </div>
-        <img src="${artSrc}" alt="${unit.name}" class="w-full h-14 object-cover rounded-lg border border-slate-700" />
+        <img src="${artSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}';" alt="${unit.name}" class="w-full h-14 object-cover rounded-lg border border-slate-700" />
         <div class="flex flex-wrap gap-0.5 text-[8.5px] font-bold min-h-[14px]">
           ${unit.hasGuard ? '<span class="px-1 rounded bg-amber-900 text-amber-200">ตั้งรับ</span>' : ''}
           ${unit.hasFirstStrike ? '<span class="px-1 rounded bg-sky-900 text-sky-200">สวนกลับก่อน</span>' : ''}
@@ -2443,7 +2178,6 @@
 
       const cardsHtml = [];
 
-      // แนวทางที่ 1: อาคมฉับพลันบนมือ
       mySide.hand.forEach((num, idx) => {
         const c = cardsState.find(x => x.num === num);
         if (c && c.theme === 'spell' && c.cost <= mySide.mana) {
@@ -2457,7 +2191,6 @@
         }
       });
 
-      // แนวทางที่ 2: กับดักอาคมหมอบคว่ำ
       (mySide.traps || []).forEach((num, idx) => {
         const c = cardsState.find(x => x.num === num);
         if (c) {
@@ -2471,7 +2204,6 @@
         }
       });
 
-      // แนวทางที่ 3: ย้ายเลนฉุกเฉิน (Emergency Shift)
       if (defender && mySide.mana >= 1) {
         const adjEmpty = [pa.targetLane - 1, pa.targetLane + 1].find(i => i >= 0 && i < 5 && mySide.lanes[i] === null);
         if (adjEmpty !== undefined) {
@@ -2505,7 +2237,6 @@
         setTimeout(runSoloAiTurn, 450);
       }
 
-      // แสดง/ซ่อนแถบ Mulligan และอัปเดตแถบสถานะเทิร์น
       const mulliganBar = document.getElementById('online-mulligan-bar');
       const mulliganCountEl = document.getElementById('online-mulligan-count');
       const turnBanner = document.getElementById('online-turn-banner');
@@ -2564,7 +2295,6 @@
         document.getElementById('opp-status-tag').textContent = isSoloAiMode ? 'คู่ต่อสู้: บอท AI' : 'สถานะ: เชื่อมต่อแล้ว';
       }
 
-      // แสดงโซนกับดักหมอบของฝั่งเรา
       const myTrapsEl = document.getElementById('online-my-traps');
       if (myTrapsEl) {
         const traps = mySide.traps || [];
@@ -2614,6 +2344,8 @@
         const isMul = currentRoomData.status === 'mulligan' && onlineMulliganPicked.includes(idx);
         const isSel = currentRoomData.status === 'playing' && onlineSelectedHandIdx === idx;
         const canPay = currentRoomData.status === 'playing' && currentRoomData.activeRole === activeRoomRole && card.cost <= mySide.mana;
+        const artSrc = resolveCardImage(card.num);
+        const fallbackSrc = getFallbackCardArt(card.num);
 
         const el = document.createElement('div');
         el.onclick = () => handleOnlineHandClick(idx);
@@ -2632,7 +2364,7 @@
             ${isMul ? '<span class="px-1 rounded bg-rose-600 text-white text-[9px] font-extrabold">🔄 เปลี่ยน</span>' : `<span class="text-[10px] font-bold text-amber-300">${card.num}</span>`}
             <button type="button" class="h-insp px-1 rounded bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 text-[9px] font-bold">🔍</button>
           </div>
-          <img src="${resolveCardImage(card.num)}" alt="${card.name}" class="w-full h-14 object-cover rounded-lg border border-slate-700" />
+          <img src="${artSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}';" alt="${card.name}" class="w-full h-14 object-cover rounded-lg border border-slate-700" />
           <div class="text-[11px] font-extrabold text-white truncate">${card.name}</div>
           <div class="text-[9px] text-slate-300 line-clamp-2 leading-snug">${card.skillTitle} ${card.skillDesc}</div>
           <div class="flex items-center justify-between text-[10px] font-bold pt-0.5 border-t border-slate-800">
