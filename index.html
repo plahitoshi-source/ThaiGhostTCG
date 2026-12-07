@@ -242,14 +242,14 @@
           </div>
 
           <!-- ฝั่งเข้าร่วมห้อง (Guest) -->
-          <div class="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3 overflow-hidden">
             <div>
               <h3 class="text-sm font-extrabold text-sky-300">🚪 เข้าร่วมห้องของเพื่อน (Guest)</h3>
               <p class="text-xs text-slate-400 mt-1">กรอกรหัสห้อง 6 หลักที่ได้รับจากเพื่อนเพื่อเข้าสู่สนามรบเดียวกันทันที</p>
             </div>
-            <div class="flex items-center gap-2">
-              <input type="text" id="join-room-code-input" maxlength="6" placeholder="รหัสห้อง เช่น A7K9P2" class="flex-1 bg-slate-900 border border-sky-500/50 focus:border-sky-300 rounded-xl px-3 py-2 text-sm font-extrabold uppercase tracking-widest text-white outline-none text-center" />
-              <button type="button" onclick="joinOnlineRoom()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow-lg cursor-pointer transition shrink-0">
+            <div class="flex items-center gap-1.5 w-full">
+              <input type="text" id="join-room-code-input" maxlength="6" placeholder="รหัส 6 หลัก" class="min-w-0 flex-1 bg-slate-900 border border-sky-500/50 focus:border-sky-300 rounded-xl px-2.5 py-2 text-sm font-extrabold uppercase tracking-wider text-white outline-none text-center" />
+              <button type="button" onclick="joinOnlineRoom()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow-lg cursor-pointer transition shrink-0">
                 เข้าร่วม
               </button>
             </div>
@@ -738,16 +738,31 @@
     // 3. ตัวแปรสถานะเริ่มต้นของระบบคลาวด์ เด็ค และห้องดวลออนไลน์
     // =========================================================================
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'thai-ghost-tcg-default';
-    let firebaseConfig = null;
+    const EMBEDDED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyC2pKb1Z8ohVd0_GIhVXAfOK-nG0-aj7H8",
+      authDomain: "thai-ghost-tcg.firebaseapp.com",
+      projectId: "thai-ghost-tcg",
+      storageBucket: "thai-ghost-tcg.firebasestorage.app",
+      messagingSenderId: "588686656763",
+      appId: "1:588686656763:web:4210dd1d4b6bde41fc1c5e",
+      measurementId: "G-PRWESVVED9"
+    };
+
+    let firebaseConfig = EMBEDDED_FIREBASE_CONFIG;
     try {
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sharedCfgB64 = urlParams.get('cfg');
+      if (sharedCfgB64) {
+        firebaseConfig = JSON.parse(decodeURIComponent(escape(atob(sharedCfgB64))));
+        localStorage.setItem('thai_ghost_tcg_firebase_cfg', JSON.stringify(firebaseConfig));
+      } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
         firebaseConfig = JSON.parse(__firebase_config);
       } else {
         const savedCfg = localStorage.getItem('thai_ghost_tcg_firebase_cfg');
         if (savedCfg) firebaseConfig = JSON.parse(savedCfg);
       }
     } catch (e) {
-      firebaseConfig = null;
+      firebaseConfig = EMBEDDED_FIREBASE_CONFIG;
     }
 
     let auth = null;
@@ -1407,13 +1422,14 @@
     };
 
     window.joinOnlineRoom = async function () {
-      if (!currentUser || !db) {
-        showToast('⚠️ โหมดออฟไลน์ไม่สามารถเข้าร่วมห้องได้ กรุณาเล่นโหมด AI หรือตั้งค่าออนไลน์', true);
-        return;
-      }
       const codeInput = (document.getElementById('join-room-code-input')?.value || '').trim().toUpperCase();
       if (codeInput.length < 4) {
-        showToast('⚠️ กรุณากรอกรหัสห้องให้ถูกต้อง', true);
+        showToast('⚠️ กรุณากรอกรหัสห้อง 6 หลักก่อนกดเข้าร่วม', true);
+        return;
+      }
+      if (!currentUser || !db) {
+        window.openConfigModal();
+        showToast('⚙️ กรุณาวางค่า Firebase Config ฟรี 1 ครั้ง เพื่อเปิดระบบเล่นออนไลน์ข้ามเครื่องบน GitHub!', true);
         return;
       }
       isSoloAiMode = false;
@@ -1465,13 +1481,23 @@
 
     window.copyActiveRoomCode = function () {
       if (!activeRoomCode) return;
+      let shareText = activeRoomCode;
+      if (firebaseConfig && window.location.protocol.startsWith('http')) {
+        try {
+          const encodedCfg = btoa(unescape(encodeURIComponent(JSON.stringify(firebaseConfig))));
+          const shareUrl = `${window.location.origin}${window.location.pathname}?cfg=${encodedCfg}`;
+          shareText = `รหัสห้อง: ${activeRoomCode}\nลิงก์เข้าเล่นออนไลน์: ${shareUrl}`;
+        } catch (e) {}
+      }
       const ta = document.createElement('textarea');
-      ta.value = activeRoomCode;
+      ta.value = shareText;
       document.body.appendChild(ta);
       ta.select();
       try {
         document.execCommand('copy');
-        showToast(`📋 คัดลอกรหัสห้อง ${activeRoomCode} แล้ว!`);
+        showToast(shareText.includes('http')
+          ? `📋 คัดลอกรหัสห้อง ${activeRoomCode} + ลิงก์ชวนเพื่อนแล้ว!`
+          : `📋 คัดลอกรหัสห้อง ${activeRoomCode} แล้ว!`);
       } catch (e) {}
       document.body.removeChild(ta);
     };
