@@ -109,27 +109,19 @@
     <section id="tab-db-panel" class="flex flex-col gap-4">
       <div class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-extrabold text-amber-300">🗄️ ฐานข้อมูลการ์ดทั้ง 64 แบบ & คลังภาพประกอบออนไลน์</h2>
+          <h2 class="text-base font-extrabold text-amber-300">🗄️ คลังการ์ดทั้งหมด 64 แบบ (Set 1–4 + การ์ดมานา)</h2>
           <p class="text-xs text-slate-300 mt-0.5">
-            แก้ไขชื่อ สกิล ค่าพลัง หรืออัปโหลดภาพการ์ด (`001`–`060`, `M01`–`M04`) ระบบจะบีบอัดและซิงค์ขึ้นฐานข้อมูลคลาวด์อัตโนมัติ เปิดจากเครื่องไหนหรือดวลกับเพื่อนก็เห็นภาพเดียวกันทันที!
+            แสดงภาพประกอบจริงจากคลังรูปภาพการ์ด (<code class="text-amber-300">cards/001.png</code> – <code class="text-amber-300">060.png</code>, <code class="text-amber-300">M01.png</code> – <code class="text-amber-300">M04.png</code>) กดปุ่ม <strong>🔍 ซูม</strong> เพื่อดูรายละเอียดสกิลเต็มใบ
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <label class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-extrabold text-xs shadow-lg cursor-pointer transition flex items-center gap-1.5">
-            <span>📂 อัปโหลดรูปการ์ดขึ้นคลาวด์ (เลือกได้หลายไฟล์พร้อมกัน)</span>
-            <input type="file" id="cloud-batch-art-input" accept="image/*" multiple class="hidden" onchange="handleCloudBatchUpload(event)" />
-          </label>
-          <button type="button" onclick="syncAllCardEditsToCloud()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
-            ☁️ บันทึกข้อมูลการ์ดทั้งหมดลงคลาวด์
+          <button type="button" onclick="openSoloAiDirectly()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
+            ⚔️ เข้าสนามทดลองเล่นกับ AI
           </button>
           <button type="button" onclick="exportCardDatabaseJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-extrabold text-xs shadow transition cursor-pointer">
             💾 สำรองข้อมูล (.json)
           </button>
-          <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/40 font-extrabold text-xs shadow cursor-pointer transition">
-            <span>📥 กู้คืนข้อมูล (.json)</span>
-            <input type="file" accept=".json" class="hidden" onchange="importCardDatabaseJson(event)" />
-          </label>
         </div>
       </div>
 
@@ -475,6 +467,132 @@
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
+    // 1. ฐานข้อมูลการ์ดทั้งหมด 64 ใบ & สูตรเด็คสำเร็จรูป 4 Set (40 เล่น + 10 มานา)
+    // =========================================================================
+    const BASE_CARDS_64 = [
+      // Set 1 (#001 - #015)
+      { num: '#001', setGroup: 'set1', theme: 'spirit', cost: 1, name: 'กุมารทองจอมซน', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ผีพื้นบ้าน', skillTitle: 'พุ่งโจมตี:', skillDesc: 'โจมตีวิญญาณศัตรูได้ทันทีในเทิร์นที่ลง (ไม่รวมพลังชีวิตผู้เล่น)', flavor: '"หิวขนมเปี๊ยะแล้วพี่จ๋า เดี๋ยวช่วยสะกิดศัตรูให้!"', atk: 2, hp: 1 },
+      { num: '#002', setGroup: 'set1', theme: 'spirit', cost: 3, name: 'ผีปอบสายหิว', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ผีพื้นบ้าน', skillTitle: 'กลืนกิน:', skillDesc: 'เมื่อทำลายวิญญาณศัตรูได้ ฟื้นฟู HP ของการ์ดนี้ +2', flavor: '"ไส้ในของเจ้าช่างน่าอร่อยนัก..."', atk: 4, hp: 3 },
+      { num: '#003', setGroup: 'set1', theme: 'spirit', cost: 3, name: 'กระสือสาวเริงราตรี', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ผีพื้นบ้าน', skillTitle: 'ล่องลอย:', skillDesc: 'วิญญาณศัตรูที่มี ATK ต่ำกว่า 3 ไม่สามารถเลือกโจมตีการ์ดนี้ได้', flavor: '"แสงไฟวับแวมกลางทุ่ง คือสัญญาณของค่ำคืนนี้"', atk: 3, hp: 2 },
+      { num: '#004', setGroup: 'set1', theme: 'spirit', cost: 4, name: 'ผีแม่นาคเรือนไทย', typeLabel: 'ประเภท: วิญญาณ • เผ่า: วิญญาณเฮี้ยน', skillTitle: 'ตั้งรับ & สวนกลับก่อน:', skillDesc: 'ตั้งรับ ศัตรูในเลนนี้ต้องโจมตีการ์ดนี้ก่อน และฟันสวนกลับก่อนเสมอ', flavor: '"พี่มากอยู่ไหน... อย่าได้คิดพรากจากกัน"', atk: 3, hp: 5 },
+      { num: '#005', setGroup: 'set1', theme: 'spirit', cost: 2, name: 'ผีพรายสายน้ำ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ผีพื้นบ้าน', skillTitle: 'ฉุดรั้ง:', skillDesc: 'เมื่อลงสนาม เลือกวิญญาณศัตรู 1 ตน ลด ATK ลง -2 จนจบเทิร์น', flavor: '"สายน้ำเย็นเยือกดึงรั้งทุกย่างก้าวให้จมดิ่ง"', atk: 2, hp: 3 },
+      { num: '#006', setGroup: 'set1', theme: 'spirit', cost: 5, name: 'เปรตวัดสุทัศน์', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อสูรกาย', skillTitle: 'เงาทาบทับ:', skillDesc: 'การ์ดนี้สามารถโจมตีข้ามไปตีเป้าหมายในเลนติดกันได้ 1 เลน', flavor: '"เงาสูงเสียดฟ้าบดบังแสงจันทร์จนมืดมิด"', atk: 6, hp: 5 },
+      { num: '#007', setGroup: 'set1', theme: 'spirit', cost: 6, name: 'ผีเสื้อสมุทรเจ้าสมุทร', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อสูรกาย', skillTitle: 'ตั้งรับ & คลื่นยักษ์:', skillDesc: 'ตั้งรับ บังคับเป้าในเลนนี้ และสร้างดาเมจ 1 หน่วยให้ศัตรูใกล้เคียงเมื่อเริ่มเทิร์น', flavor: '"เสียงคร่ำครวญแห่งท้องทะเลสั่นสะเทือนถึงฝั่ง"', atk: 6, hp: 7 },
+      { num: '#008', setGroup: 'set1', theme: 'spirit', cost: 8, name: 'พญายมราชผู้พิพากษา', typeLabel: 'ประเภท: วิญญาณ • เผ่า: เทพ/ยมโลก', skillTitle: 'พิพากษา:', skillDesc: 'เมื่อลงสนาม ทำลายวิญญาณศัตรูที่มี HP น้อยกว่าหรือเท่ากับ 3 ทั้งหมดบนกระดาน', flavor: '"บัญชีบาปบุญถูกเปิดออกแล้ว ณ ประตูนรก"', atk: 8, hp: 8 },
+      { num: '#009', setGroup: 'set1', theme: 'spell', cost: 2, name: 'ยันต์กันผีแปดทิศ', typeLabel: 'ประเภท: อาคม • ร่ายทันที / กับดัก', skillTitle: 'ป้องกัน/โจมตี:', skillDesc: 'สร้างความเสียหาย 3 หน่วยให้วิญญาณศัตรู 1 ตน (ใช้ขัดการโจมตีได้)', flavor: '"อักขระแปดทิศปิดผนึกอาถรรพ์ทั้งปวง"', atk: 0, hp: 0 },
+      { num: '#010', setGroup: 'set1', theme: 'spell', cost: 2, name: 'น้ำมนต์ศักดิ์สิทธิ์', typeLabel: 'ประเภท: อาคม • ร่ายทันที / กับดัก', skillTitle: 'ชำระล้าง:', skillDesc: 'ฟื้นฟู HP ให้วิญญาณฝ่ายเรา 1 ตน +3 หรือพลังชีวิตผู้เล่น +3', flavor: '"หยดน้ำทิพย์ชะล้างมลทินและคำสาปร้าย"', atk: 0, hp: 0 },
+      { num: '#011', setGroup: 'set1', theme: 'spell', cost: 3, name: 'อาคมเรียกวิญญาณ', typeLabel: 'ประเภท: อาคม • ร่ายทันที / กับดัก', skillTitle: 'อัญเชิญ/โจมตี:', skillDesc: 'สร้างความเสียหาย 3 หน่วยให้เป้าหมายศัตรู', flavor: '"จงขานรับเสียงเรียกแห่งมนตรา"', atk: 0, hp: 0 },
+      { num: '#012', setGroup: 'set1', theme: 'relic', cost: 2, name: 'เบี้ยแก้ปราบมาร', typeLabel: 'ประเภท: เครื่องราง • สวมใส่', skillTitle: 'สะท้อนอาคม:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +1 ATK / +2 HP', flavor: '"ปรอทข้างในหมุนวนสะท้อนสิ่งชั่วร้ายกลับคืน"', atk: 1, hp: 2 },
+      { num: '#013', setGroup: 'set1', theme: 'relic', cost: 2, name: 'สายสิญจน์พันธนาการ', typeLabel: 'ประเภท: เครื่องราง • สวมใส่', skillTitle: 'ตรึงร่าง:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +3 HP และ ตั้งรับ', flavor: '"เส้นด้ายศักดิ์สิทธิ์มัดแน่นมิให้ดิ้นหลุด"', atk: 0, hp: 3 },
+      { num: '#014', setGroup: 'set1', theme: 'location', cost: 3, name: 'วัดร้างชายทุ่ง', typeLabel: 'ประเภท: สถานที่ • พื้นที่', skillTitle: 'ม่านหมอกอาถรรพ์:', skillDesc: 'วิญญาณฝ่ายเราที่ลงสนามในเลนนี้ได้รับ ตั้งรับ ทันที', flavor: '"เจดีย์เก่าหักพังซ่อนความลับของอดีต"', atk: 0, hp: 0 },
+      { num: '#015', setGroup: 'set1', theme: 'location', cost: 4, name: 'ต้นโพธิ์พันปี', typeLabel: 'ประเภท: สถานที่ • พื้นที่ศักดิ์สิทธิ์', skillTitle: 'ร่มเงาโพธิ์:', skillDesc: 'เมื่อจบเทิร์น วิญญาณฝ่ายเราทั้งหมดบนกระดานฟื้นฟู HP +1', flavor: '"รากแก้วแผ่ปกคลุมผืนดินนับพันปี"', atk: 0, hp: 0 },
+
+      // Set 2 (#016 - #030)
+      { num: '#016', setGroup: 'set2', theme: 'spirit', cost: 2, name: 'ผีกองกอยขาเดียว', typeLabel: 'ประเภท: วิญญาณ • ภูตไพร', skillTitle: 'ย่องตาม:', skillDesc: 'ภูตไพรคล่องตัวสูง เหมาะสำหรับสลับเลนดักศัตรู', flavor: '"ก๊อก... ก๊อก... เสียงกระโดดตามติดในความมืด"', atk: 2, hp: 2 },
+      { num: '#017', setGroup: 'set2', theme: 'spirit', cost: 5, name: 'เสือสมิงจอมอาฆาต', typeLabel: 'ประเภท: วิญญาณ • อสูรกาย', skillTitle: 'ขย้ำจุดอ่อน:', skillDesc: 'พลังโจมตีสูงสำหรับทะลวงแนวหน้าศัตรู', flavor: '"เขี้ยวเล็บเปื้อนเลือดแห่งพงไพรยามค่ำคืน"', atk: 5, hp: 4 },
+      { num: '#018', setGroup: 'set2', theme: 'relic', cost: 2, name: 'หุ่นพยนต์รับเคราะห์', typeLabel: 'ประเภท: เครื่องราง • ของขลัง', skillTitle: 'ตัวตายตัวแทน:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +3 HP', flavor: '"สานไม้ไผ่พันสายสิญจน์ รับเคราะห์แทนนาย"', atk: 0, hp: 3 },
+      { num: '#019', setGroup: 'set2', theme: 'spirit', cost: 4, name: 'นางตะเคียนเฮี้ยน', typeLabel: 'ประเภท: วิญญาณ • วิญญาณเฮี้ยน', skillTitle: 'ตั้งรับ & สิงสถิต:', skillDesc: 'ตั้งรับ ป้องกันเลนให้จอมขมังเวทย์', flavor: '"กลิ่นหอมดอกไม้ป่าลอยมากับสายลมเย็น"', atk: 3, hp: 5 },
+      { num: '#020', setGroup: 'set2', theme: 'spirit', cost: 3, name: 'ควายธนูพยศ', typeLabel: 'ประเภท: วิญญาณ • อสูรกาย', skillTitle: 'พุ่งโจมตี:', skillDesc: 'พุ่งโจมตี โจมตีวิญญาณศัตรูได้ทันทีในเทิร์นที่ลง', flavor: '"ขวิดทะลวงทุกแนวต้านด้วยแรงอาคม"', atk: 4, hp: 2 },
+      { num: '#021', setGroup: 'set2', theme: 'spirit', cost: 4, name: 'ผีตายโหงคืนชีพ', typeLabel: 'ประเภท: วิญญาณ • วิญญาณเฮี้ยน', skillTitle: 'อาฆาต:', skillDesc: 'วิญญาณแค้นพลังสมดุล', flavor: '"ความแค้นที่ยังไม่สะสางปลุกให้ลุกขึ้นอีกครั้ง"', atk: 3, hp: 3 },
+      { num: '#022', setGroup: 'set2', theme: 'spirit', cost: 6, name: 'ทูตนรกยมบาล', typeLabel: 'ประเภท: วิญญาณ • เทพ/ยมโลก', skillTitle: 'ตัดบัญชี:', skillDesc: 'เมื่อลงสนาม เลือกวิญญาณศัตรู 1 ตน ลด HP ลง -3', flavor: '"ถึงเวลาต้องชดใช้กรรมตามบัญชานรก"', atk: 5, hp: 5 },
+      { num: '#023', setGroup: 'set2', theme: 'spirit', cost: 2, name: 'พรายกระซิบราตรี', typeLabel: 'ประเภท: วิญญาณ • ผีพื้นบ้าน', skillTitle: 'กระซิบหลอน:', skillDesc: 'เมื่อลงสนาม จั่วการ์ด 1 ใบ', flavor: '"คำกระซิบข้างหูทำให้จิตใจสั่นคลอน"', atk: 1, hp: 2 },
+      { num: '#024', setGroup: 'set2', theme: 'spirit', cost: 3, name: 'หมอผีไสยดำ', typeLabel: 'ประเภท: วิญญาณ • อาคมกร', skillTitle: 'ถอนอาคม:', skillDesc: 'จอมอาคมฝ่ายมืดประจำแนวหลัง', flavor: '"ไม่มีเกราะใดต้านทานมนต์ดำที่ช่ำชองได้"', atk: 2, hp: 4 },
+      { num: '#025', setGroup: 'set2', theme: 'spirit', cost: 7, name: 'พญาครุฑเวหา', typeLabel: 'ประเภท: วิญญาณ • เทพ/อสูรกาย', skillTitle: 'เวหาสังหาร:', skillDesc: 'เมื่อโจมตีพลังชีวิตผู้เล่น สร้างความเสียหายเพิ่ม +2', flavor: '"สยายปีกคำรามก้องทั่วท้องนภา"', atk: 7, hp: 6 },
+      { num: '#026', setGroup: 'set2', theme: 'spell', cost: 2, name: 'มนต์ดำสะกดจิต', typeLabel: 'ประเภท: อาคม • ร่ายทันที / กับดัก', skillTitle: 'บงการ:', skillDesc: 'ยกเลิกการโจมตีของศัตรูทันทีเมื่อใช้ขัดจังหวะ (หรือยิงดาเมจ 3)', flavor: '"เดินตามเสียงขลุ่ยอาคมอย่างว่าง่าย"', atk: 0, hp: 0 },
+      { num: '#027', setGroup: 'set2', theme: 'spell', cost: 4, name: 'คำสาปห้าประการ', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'สาปแช่ง:', skillDesc: 'สร้างความเสียหาย 2 หน่วยให้วิญญาณศัตรูทุกตัวบนกระดาน', flavor: '"ห้าคำสาปโบราณแผ่คลุมทั่วสนามรบ"', atk: 0, hp: 0 },
+      { num: '#028', setGroup: 'set2', theme: 'relic', cost: 2, name: 'มีดหมออาคม', typeLabel: 'ประเภท: เครื่องราง • อาวุธอาคม', skillTitle: 'คมอาคม:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +2 ATK', flavor: '"คมมีดกรีดผ่านได้แม้เงาวิญญาณ"', atk: 2, hp: 0 },
+      { num: '#029', setGroup: 'set2', theme: 'location', cost: 3, name: 'ป่าช้าผีดุ', typeLabel: 'ประเภท: สถานที่ • พื้นที่อาถรรพ์', skillTitle: 'กลิ่นซาก:', skillDesc: 'พื้นที่อาถรรพ์เสริมพลังวิญญาณในเลน', flavor: '"ไอวิญญาณในป่าช้าแปรเปลี่ยนเป็นพลังอาคม"', atk: 0, hp: 0 },
+      { num: '#030', setGroup: 'set2', theme: 'location', cost: 3, name: 'ศาลเพียงตาหัก', typeLabel: 'ประเภท: สถานที่ • พื้นที่ศักดิ์สิทธิ์', skillTitle: 'เซ่นสรวง:', skillDesc: 'เมื่อจบเทิร์น วิญญาณฝ่ายเราในเลนนี้ได้รับ +1/+1', flavor: '"แม้ศาลจะเอียงหัก แต่แรงศรัทธายังคงอยู่"', atk: 0, hp: 0 },
+
+      // Set 3 (#031 - #045)
+      { num: '#031', setGroup: 'set3', theme: 'spirit', cost: 2, name: 'คัปปะลุ่มน้ำ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค', skillTitle: 'ชามน้ำบนศีรษะ:', skillDesc: 'โยไคสายน้ำพลังป้องกันเหนียวแน่น', flavor: '"ตราบใดที่น้ำบนหัวไม่เหือดแห้ง พละกำลังของมันจะเหนือมนุษย์"', atk: 2, hp: 3 },
+      { num: '#032', setGroup: 'set3', theme: 'spirit', cost: 3, name: 'สาวปากฉีก', typeLabel: 'ประเภท: วิญญาณ • เผ่า: วิญญาณเมือง', skillTitle: '"ฉันสวยไหม?":', skillDesc: 'พุ่งโจมตี เมื่อลงสนาม หากศัตรูในเลนตรงข้ามมี ATK ≥ 4 ให้สลับ ATK/HP เป้าหมาย', flavor: '"ภายใต้ผ้าปิดปากสีขาว คือรอยยิ้มที่ฉีกกว้างถึงใบหู"', atk: 4, hp: 2 },
+      { num: '#033', setGroup: 'set3', theme: 'spirit', cost: 4, name: 'ซาดาโกะคำสาปมรณะ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: วิญญาณแค้น', skillTitle: 'คลื่นอาฆาต 7 วัน:', skillDesc: 'วิญญาณแค้นแห่งบ่อน้ำต้องสาป', flavor: '"เมื่อเห็นเธอ นาฬิกาชีวิตก็เริ่มนับถอยหลัง"', atk: 3, hp: 4 },
+      { num: '#034', setGroup: 'set3', theme: 'spirit', cost: 4, name: 'คาราสุเท็งงุเจ้าเวหา', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค', skillTitle: 'ปีกพายุทมิฬ:', skillDesc: 'นักรบเท็งงุเจ้าเวหาแห่งขุนเขาคุรามะ (สวนกลับก่อน)', flavor: '"เสียงกระพือปีกอีกาเหนือยอดเขาคุรามะ คือสัญญาณแห่งคมดาบ"', atk: 4, hp: 3 },
+      { num: '#035', setGroup: 'set3', theme: 'spirit', cost: 2, name: 'สาวคอยาวโรคุโรคุบิ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค', skillTitle: 'คอยืดลอบกัด:', skillDesc: 'โจมตีเป้าหมายในเลนติดกันได้ 1 เลน', flavor: '"ยามราตรีลำคอของนางเลื้อยผ่านฉากกั้นห้อง"', atk: 2, hp: 2 },
+      { num: '#036', setGroup: 'set3', theme: 'spirit', cost: 7, name: 'โครงกระดูกยักษ์กาชาโดคุโระ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค/อสูรกาย', skillTitle: 'ตั้งรับ & เสียงฟันกระทบ:', skillDesc: 'ตั้งรับ อสูรโครงกระดูกยักษ์จอมอึด', flavor: '"ย่างก้าวของโครงกระดูกยักษ์สั่นสะเทือนปฐพี"', atk: 7, hp: 7 },
+      { num: '#037', setGroup: 'set3', theme: 'spirit', cost: 3, name: 'ยูกิอนนะราชินีหิมะ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค', skillTitle: 'ลมหายใจเยือกแข็ง:', skillDesc: 'เมื่อลงสนาม แช่แข็งวิญญาณศัตรูในเลนตรงข้ามและเลนติดกัน', flavor: '"ความหนาวเหน็บที่งดงามดั่งหิมะแรก"', atk: 2, hp: 4 },
+      { num: '#038', setGroup: 'set3', theme: 'spirit', cost: 5, name: 'โอนิยักษ์กระบองเหล็ก', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค/อสูรยักษ์', skillTitle: 'ฟาดกระบองคะนาโบ (ทะลวง):', skillDesc: 'ทะลวง ความเสียหายส่วนเกินทะลุเข้าพลังชีวิตผู้เล่นศัตรูทันที', flavor: '"กระบองเหล็กหนามบดขยี้ทุกแนวป้องกัน"', atk: 6, hp: 4 },
+      { num: '#039', setGroup: 'set3', theme: 'spirit', cost: 8, name: 'จักรพรรดิปีศาจชูเท็นโดจิ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: จ้าวอสูร/โยไค', skillTitle: 'ขบวนร้อยอสูร:', skillDesc: 'จอมทัพแห่งขุนเขาโอเอะ พลังทำลายล้างมหาศาล', flavor: '"จอกสาเกแห่งขุนเขาโอเอะปลุกชีพกองทัพปีศาจ"', atk: 8, hp: 7 },
+      { num: '#040', setGroup: 'set3', theme: 'spell', cost: 2, name: 'อาคมผนึกยันต์โอฟุดะ', typeLabel: 'ประเภท: อาคม • ร่ายทันที / กับดัก', skillTitle: 'ผนึกอาคม:', skillDesc: 'สร้างความเสียหาย 3 หน่วยให้วิญญาณศัตรู 1 ตน', flavor: '"กระดาษยันต์ศักดิ์สิทธิ์สยบความคลั่งของอสูรร้าย"', atk: 0, hp: 0 },
+      { num: '#041', setGroup: 'set3', theme: 'spell', cost: 4, name: 'ขบวนแห่ร้อยอสูร', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'กรีธาทัพราตรี:', skillDesc: 'วิญญาณฝ่ายเราทั้งหมดได้รับ +2 ATK และจั่วการ์ด 1 ใบ', flavor: '"เสียงกลองไทโกะและขลุ่ยวิญญาณดังก้องทั่วเกียวโต"', atk: 0, hp: 0 },
+      { num: '#042', setGroup: 'set3', theme: 'relic', cost: 2, name: 'ดาบต้องสาปมุรามาสะ', typeLabel: 'ประเภท: เครื่องราง • อาวุธต้องสาป', skillTitle: 'กระหายโลหิต:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +3 ATK / -1 HP', flavor: '"คมดาบที่ชักออกแล้ว จะไม่กลับเข้าฝักจนกว่าจะได้ลิ้มรสเลือด"', atk: 3, hp: -1 },
+      { num: '#043', setGroup: 'set3', theme: 'spirit', cost: 6, name: 'จิ้งจอกเก้าหางทามาโมะ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: โยไค', skillTitle: 'เพลิงจิ้งจอกลวงตา:', skillDesc: 'เมื่อลงสนาม สร้างความเสียหาย 2 หน่วยให้วิญญาณศัตรู 2 ตน', flavor: '"เปลวไฟสีครามเผาผลาญทุกจิตใจที่หลงใหล"', atk: 5, hp: 5 },
+      { num: '#044', setGroup: 'set3', theme: 'location', cost: 3, name: 'ศาลเจ้าเสาโทริอิต้องสาป', typeLabel: 'ประเภท: สถานที่ • เขตแดนศักดิ์สิทธิ์', skillTitle: 'ประตูสู่ภพวิญญาณ:', skillDesc: 'วิญญาณฝ่ายเราที่ลงสนามในเลนนี้ได้รับ +1/+1', flavor: '"เมื่อก้าวผ่านเสาโทริอิสีชาด เจ้าได้เข้าสู่ดินแดนแห่งภูตแล้ว"', atk: 0, hp: 0 },
+      { num: '#045', setGroup: 'set3', theme: 'location', cost: 3, name: 'สวนหินวิญญาณ', typeLabel: 'ประเภท: สถานที่ • พื้นที่อาถรรพ์', skillTitle: 'คลื่นกรวดสะกดจิต:', skillDesc: 'เขตแดนอาถรรพ์ควบคุมสมรภูมิ', flavor: '"ลวดลายคลื่นทรายและโขดหินใต้แสงจันทร์กักขังดวงวิญญาณ"', atk: 0, hp: 0 },
+
+      // Set 4 (#046 - #060)
+      { num: '#046', setGroup: 'set4', theme: 'spirit', cost: 1, name: 'ค้างคาวดูดเลือดแห่งทรานซิลเวเนีย', typeLabel: 'ประเภท: วิญญาณ • เผ่า: แวมไพร์/สัตว์อสูร', skillTitle: 'พุ่งโจมตี & ดูดเลือด:', skillDesc: 'พุ่งโจมตี ดูดเลือด โจมตีวิญญาณศัตรูทันทีและฟื้นฟูผู้เล่น', flavor: '"เสียงกระพือปีกในความมืด คือผู้สอดแนมแห่งปราสาทบราน"', atk: 1, hp: 2 },
+      { num: '#047', setGroup: 'set4', theme: 'spirit', cost: 2, name: 'กูลสุสานแห่งปราก', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อันเดด', skillTitle: 'กัดกินซากศพ:', skillDesc: 'เมื่อลงสนาม หากมีในสุสาน ≥ 2 ใบ ได้รับ +1/+1', flavor: '"มันขุดคุ้ยหลุมศพใต้แสงจันทร์เพื่อประทังความหิวโหยอันเป็นนิรันดร์"', atk: 3, hp: 2 },
+      { num: '#048', setGroup: 'set4', theme: 'spirit', cost: 3, name: 'รูซัลก้าพรายบึงมรณะ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ภูตสลาฟ', skillTitle: 'บทเพลงลวงสู่บึงลึก:', skillDesc: 'เมื่อลงสนาม ลด ATK ศัตรูในเลนตรงข้ามและติดกัน -2', flavor: '"เส้นผมสีเขียวเปียกชุ่มและเสียงขับขานที่ล่อลวงให้ก้าวลงสู่ก้นบึง"', atk: 2, hp: 4 },
+      { num: '#049', setGroup: 'set4', theme: 'spirit', cost: 5, name: 'ดูลาฮานอัศวินไร้หัว', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อันเดด/อัศวินมรณะ', skillTitle: 'ควบอาชาทมิฬ:', skillDesc: 'พุ่งโจมตี อัศวินมรณะจู่โจมสายฟ้าแลบ (สวนกลับก่อน)', flavor: '"มือหนึ่งกุมบังเหียนม้าปีศาจ อีกมือหิ้วศีรษะที่แสยะยิ้มเรืองแสง"', atk: 6, hp: 4 },
+      { num: '#050', setGroup: 'set4', theme: 'spirit', cost: 5, name: 'แม่มดบาบายาก้า', typeLabel: 'ประเภท: วิญญาณ • เผ่า: แม่มดสลาฟ', skillTitle: 'ปรุงยาอาถรรพ์:', skillDesc: 'จอมเวทย์แห่งกระท่อมขาไก่', flavor: '"ผู้ใดหลงเข้าไปในป่าลึก จะได้พบกระท่อมขาไก่และครกบินแห่งแม่มดเฒ่า"', atk: 3, hp: 5 },
+      { num: '#051', setGroup: 'set4', theme: 'spirit', cost: 4, name: 'มนุษย์หมาป่าแห่งคาร์เพเทียน', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อสูรกลายร่าง', skillTitle: 'คลั่งใต้แสงจันทร์:', skillDesc: 'หากพลังชีวิตผู้เล่นต่ำกว่า 15 ได้รับ +3 ATK และ พุ่งโจมตี', flavor: '"เมื่อเมฆหมอกเปิดทางให้พระจันทร์เต็มดวง สัญชาตญาณสัตว์ป่าก็ไม่อาจควบคุมได้อีก"', atk: 4, hp: 4 },
+      { num: '#052', setGroup: 'set4', theme: 'spirit', cost: 6, name: 'อสูรคืนชีพแฟรงเกนสไตน์', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อสูรสังเคราะห์', skillTitle: 'ตั้งรับ & พลังสายฟ้า:', skillDesc: 'ตั้งรับ เมื่อรับดาเมจแล้วรอดชีวิต ได้รับ +2 ATK ถาวร', flavor: '"ร่างกายที่เย็บต่อจากซากศพ ปลุกชีพด้วยสายฟ้าและแรงแค้น"', atk: 5, hp: 7 },
+      { num: '#053', setGroup: 'set4', theme: 'spirit', cost: 6, name: 'เลชีผู้พิทักษ์ป่ามืด', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ภูตสลาฟ/อสูรไพร', skillTitle: 'ตั้งรับ & เถาวัลย์พันธนาการ:', skillDesc: 'ตั้งรับ เมื่อลงสนาม ตรึงร่างศัตรูในเลนตรงข้ามและติดกัน 1 เทิร์น', flavor: '"เจ้าแห่งผืนป่าสลาฟที่เปลี่ยนร่างสูงเสียดยอดสนได้ตามใจปรารถนา"', atk: 5, hp: 7 },
+      { num: '#054', setGroup: 'set4', theme: 'spirit', cost: 4, name: 'เจ้าสาวแวมไพร์แห่งบราน', typeLabel: 'ประเภท: วิญญาณ • เผ่า: แวมไพร์', skillTitle: 'ดูดเลือด & จุมพิตโลหิต:', skillDesc: 'ดูดเลือด เมื่อลงสนาม อัญเชิญค้างคาวดูดเลือด 1 ใบลงเลนว่าง', flavor: '"รอยยิ้มอันเย้ายวนใต้ผ้าคลุมลูกไม้สีดำ ซ่อนเขี้ยวคมที่พร้อมฝังลงบนลำคอ"', atk: 3, hp: 3 },
+      { num: '#055', setGroup: 'set4', theme: 'spirit', cost: 8, name: 'เคานต์แดร็กคูล่าจ้าวรัตติกาล', typeLabel: 'ประเภท: วิญญาณ • เผ่า: จ้าวแวมไพร์', skillTitle: 'ดูดเลือด & ราชาแห่งความมืด:', skillDesc: 'ดูดเลือด เมื่อลงสนาม ทำลายวิญญาณศัตรูที่มี ATK ≤ 4 ทั้งหมดและรับ +1/+1 ต่อใบ', flavor: '"ข้าไม่ดื่ม... ไวน์ แต่โลหิตของพวกเจ้าจะหล่อเลี้ยงบัลลังก์แห่งรัตติกาล"', atk: 8, hp: 8 },
+      { num: '#056', setGroup: 'set4', theme: 'spell', cost: 3, name: 'อาคมหมอกมรณะแห่งคาร์เพเทียน', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'สูบโลหิตหมู่:', skillDesc: 'สร้างดาเมจ 2 หน่วยให้ศัตรูในเลนและข้างเคียง พร้อมฟื้นฟูผู้เล่น', flavor: '"กรงเล็บหมอกโลหิตสีชาดแผ่ปกคลุมหุบเขา กลืนกินทุกชีวิตที่หลงเข้ามา"', atk: 0, hp: 0 },
+      { num: '#057', setGroup: 'set4', theme: 'location', cost: 4, name: 'สถานที่ปราสาทแดร็กคูล่า', typeLabel: 'ประเภท: สถานที่ • ป้อมปราการรัตติกาล', skillTitle: 'บัลลังก์แห่งทรานซิลเวเนีย:', skillDesc: 'มอบ ดูดเลือด ให้วิญญาณที่ลงเลนนี้ และฟื้นฟู HP +2 เมื่อจบเทิร์น', flavor: '"ป้อมปราการหินบนยอดผาสูงชัน สถานที่ที่ความตายไม่เคยหลับใหล"', atk: 0, hp: 0 },
+      { num: '#058', setGroup: 'set4', theme: 'relic', cost: 2, name: 'เครื่องรางกางเขนศักดิ์สิทธิ์', typeLabel: 'ประเภท: เครื่องราง • อาวุธนักล่า', skillTitle: 'พิฆาตอสูรรัตติกาล:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +2 ATK / +1 HP', flavor: '"แสงศักดิ์สิทธิ์จากกางเขนเงินแผดเผาความมืดมิดจนมอดไหม้"', atk: 2, hp: 1 },
+      { num: '#059', setGroup: 'set4', theme: 'spell', cost: 3, name: 'อาคมพิธีกรรมปลุกชีพ', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'เนโครแมนซี:', skillDesc: 'สร้างความเสียหาย 3 หน่วยให้วิญญาณศัตรูเป้าหมาย', flavor: '"วงแหวนอาคมสีเลือดปลุกซากศพในสุสานให้ลุกขึ้นรับใช้อีกครั้ง"', atk: 0, hp: 0 },
+      { num: '#060', setGroup: 'set4', theme: 'spirit', cost: 2, name: 'อสูรรับใช้ฝูงหมาป่า', typeLabel: 'ประเภท: วิญญาณ • เผ่า: สัตว์อสูร', skillTitle: 'พุ่งโจมตี:', skillDesc: 'พุ่งโจมตี จู่โจมวิญญาณศัตรูได้ทันทีในเทิร์นที่ลง', flavor: '"เสียงหอนก้องป่าหิมะ คือสัญญาณการไล่ล่าของฝูงหมาป่าปีศาจ"', atk: 2, hp: 2 },
+
+      // การ์ดมานา (#M01 - #M04)
+      { num: '#M01', setGroup: 'mana', theme: 'mana', cost: 0, name: 'ธูปเทียนเครื่องเซ่น', typeLabel: 'ประเภท: มานา • พื้นฐาน', skillTitle: 'ให้พลัง 1 มานา:', skillDesc: 'เพิ่มมานาสูงสุด +1 หน่วย', flavor: '"ควันธูปและแสงเทียนเปิดประตูเชื่อมพลัง"', atk: 0, hp: 0 },
+      { num: '#M02', setGroup: 'mana', theme: 'mana', cost: 0, name: 'ขันครูบายศรี', typeLabel: 'ประเภท: มานา • ศักดิ์สิทธิ์', skillTitle: 'ให้พลัง 1 มานา & ฟื้นฟู:', skillDesc: 'เพิ่มมานาสูงสุด +1 และฟื้นฟู HP ผู้เล่น +1', flavor: '"บายศรีปากชามน้อมรับพลังแห่งความเมตตา"', atk: 0, hp: 0 },
+      { num: '#M03', setGroup: 'mana', theme: 'mana', cost: 0, name: 'ตะเกียงน้ำมันพราย', typeLabel: 'ประเภท: มานา • อาถรรพ์', skillTitle: 'ให้พลัง 1 มานา:', skillDesc: 'เพิ่มมานาสูงสุด +1 หน่วย', flavor: '"เปลวไฟสีเขียวมรกตแลกมาด้วยหยาดเลือด"', atk: 0, hp: 0 },
+      { num: '#M04', setGroup: 'mana', theme: 'mana', cost: 0, name: 'กองฟอนเชิงตะกอน', typeLabel: 'ประเภท: มานา • วิญญาณ', skillTitle: 'ให้พลัง 1 มานา:', skillDesc: 'เพิ่มมานาสูงสุด +1 หน่วย', flavor: '"เปลวไฟเชิงตะกอนเผาไหม้สู่พลังวิญญาณ"', atk: 0, hp: 0 }
+    ];
+
+    const PRESET_DECK_RECIPES = {
+      set1: {
+        name: 'Set 1: ปฐมบทผีพื้นบ้านไทย',
+        mana: [{ num: '#M01', qty: 6 }, { num: '#M02', qty: 4 }],
+        main: [
+          { num: '#001', qty: 3 }, { num: '#005', qty: 3 }, { num: '#009', qty: 3 },
+          { num: '#010', qty: 3 }, { num: '#012', qty: 3 }, { num: '#013', qty: 2 },
+          { num: '#002', qty: 3 }, { num: '#003', qty: 3 }, { num: '#011', qty: 3 },
+          { num: '#014', qty: 2 }, { num: '#004', qty: 3 }, { num: '#015', qty: 2 },
+          { num: '#006', qty: 3 }, { num: '#007', qty: 3 }, { num: '#008', qty: 1 }
+        ]
+      },
+      set2: {
+        name: 'Set 2: อสูรไพร & สุสาน',
+        mana: [{ num: '#M01', qty: 5 }, { num: '#M03', qty: 3 }, { num: '#M04', qty: 2 }],
+        main: [
+          { num: '#016', qty: 3 }, { num: '#018', qty: 3 }, { num: '#023', qty: 3 },
+          { num: '#026', qty: 3 }, { num: '#028', qty: 3 }, { num: '#020', qty: 3 },
+          { num: '#024', qty: 3 }, { num: '#029', qty: 2 }, { num: '#030', qty: 2 },
+          { num: '#019', qty: 3 }, { num: '#021', qty: 3 }, { num: '#027', qty: 2 },
+          { num: '#017', qty: 3 }, { num: '#022', qty: 2 }, { num: '#025', qty: 2 }
+        ]
+      },
+      set3: {
+        name: 'Set 3: ขบวนร้อยอสูรญี่ปุ่น',
+        mana: [{ num: '#M01', qty: 6 }, { num: '#M02', qty: 2 }, { num: '#M04', qty: 2 }],
+        main: [
+          { num: '#031', qty: 3 }, { num: '#035', qty: 3 }, { num: '#040', qty: 3 },
+          { num: '#042', qty: 3 }, { num: '#032', qty: 3 }, { num: '#037', qty: 3 },
+          { num: '#044', qty: 2 }, { num: '#045', qty: 2 }, { num: '#033', qty: 3 },
+          { num: '#034', qty: 3 }, { num: '#041', qty: 3 }, { num: '#038', qty: 3 },
+          { num: '#043', qty: 3 }, { num: '#036', qty: 2 }, { num: '#039', qty: 1 }
+        ]
+      },
+      set4: {
+        name: 'Set 4: อสูรรัตติกาลยุโรปตะวันออก',
+        mana: [{ num: '#M01', qty: 5 }, { num: '#M03', qty: 3 }, { num: '#M04', qty: 2 }],
+        main: [
+          { num: '#046', qty: 3 }, { num: '#047', qty: 3 }, { num: '#058', qty: 3 },
+          { num: '#060', qty: 3 }, { num: '#048', qty: 3 }, { num: '#056', qty: 3 },
+          { num: '#059', qty: 3 }, { num: '#051', qty: 3 }, { num: '#054', qty: 3 },
+          { num: '#057', qty: 2 }, { num: '#049', qty: 3 }, { num: '#050', qty: 3 },
+          { num: '#052', qty: 2 }, { num: '#053', qty: 2 }, { num: '#055', qty: 1 }
+        ]
+      }
+    };
+
+    // =========================================================================
     // 2. ระบบภาพประกอบถาวร 3 ชั้น (โฟลเดอร์ cards/ -> Cloud & IndexedDB -> ภาพเวกเตอร์ 64 ใบ)
     // =========================================================================
     const fallbackVectorCache = {};
@@ -540,12 +658,16 @@
       if (window.location.protocol === 'about:' || window.location.protocol === 'data:') return;
       cardsState.forEach((card) => {
         const cleanId = card.num.replace('#', '');
+        // ตั้งค่าเริ่มต้นชี้ไปที่ cards/001.png ทันทีเพื่อให้ GitHub Pages แสดงผลโดยไม่กระพริบ
+        folderResolvedUrl[card.num] = `cards/${cleanId}.png`;
         const candidates = [`cards/${cleanId}.png`, `cards/${cleanId}.jpg`, `cards/${cleanId}.webp`];
         folderProbeStatus[card.num] = 'pending';
 
         const tryCandidate = (idx) => {
           if (idx >= candidates.length) {
             folderProbeStatus[card.num] = 'missing';
+            delete folderResolvedUrl[card.num];
+            renderAllUiPanels();
             return;
           }
           const img = new Image();
@@ -1039,6 +1161,7 @@
       grid.innerHTML = '';
       filtered.forEach(card => {
         const artSrc = resolveCardImage(card.num);
+        const fallbackSrc = getFallbackCardArt(card.num);
         const cardEl = document.createElement('div');
         cardEl.className = 'bg-slate-900/95 border border-slate-800 hover:border-amber-400/60 rounded-2xl p-3 flex flex-col gap-2 shadow-lg transition';
         cardEl.innerHTML = `
@@ -1048,11 +1171,7 @@
             <button type="button" class="insp-trigger px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 font-bold cursor-pointer">🔍 ซูม</button>
           </div>
           <div class="relative w-full h-36 rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
-            <img src="${artSrc}" alt="${card.name}" class="w-full h-full object-cover" />
-            <label class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-purple-600 text-white border border-slate-600 text-[10px] font-bold cursor-pointer transition">
-              🖼️ เปลี่ยนรูป
-              <input type="file" accept="image/*" class="hidden single-art-input" />
-            </label>
+            <img src="${artSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}';" alt="${card.name}" class="w-full h-full object-cover" />
           </div>
           <div class="font-extrabold text-sm text-amber-300 truncate">${card.name}</div>
           <div class="text-[11px] text-slate-300 line-clamp-2 min-h-[32px]"><strong>${card.skillTitle}</strong> ${card.skillDesc}</div>
@@ -1062,7 +1181,6 @@
           </div>
         `;
         cardEl.querySelector('.insp-trigger').onclick = () => openCardInspector(card);
-        cardEl.querySelector('.single-art-input').onchange = (e) => window.uploadSingleCardArt(card.num, e);
         grid.appendChild(cardEl);
       });
     }
