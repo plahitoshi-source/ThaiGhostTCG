@@ -214,36 +214,27 @@
     <section id="tab-online-panel" class="hidden flex-col gap-3.5">
 
       <!-- หน้าล็อบบี้สร้างห้อง / เข้าร่วมห้อง (แสดงเมื่อยังไม่ได้อยู่ในห้องดวล) -->
-      <div id="online-lobby-box" class="bg-slate-900/95 border border-rose-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl max-w-3xl mx-auto w-full flex flex-col gap-5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- ฝั่งทดลองเล่นกับ AI (Solo Test) -->
-          <div class="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-emerald-300">🤖 ทดลองเล่น 1v1 กับ AI</h3>
-              <p class="text-xs text-slate-400 mt-1">ทดสอบเด็คของคุณกับบอท AI ได้ทันทีโดยไม่ต้องรอเพื่อน เลือกเด็คคู่ต่อสู้ AI ได้ทั้ง 4 Set</p>
-              <select id="online-deck-selector" class="mt-2.5 w-full bg-slate-900 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-emerald-200 outline-none">
-                <option value="preset:set1">🇹🇭 เด็คเรา: Set 1 ผีพื้นบ้านไทย (40+10)</option>
-                <option value="preset:set2">🌲 เด็คเรา: Set 2 อสูรไพร & สุสาน (40+10)</option>
-                <option value="preset:set3">🇯🇵 เด็คเรา: Set 3 ขบวนร้อยอสูรญี่ปุ่น (40+10)</option>
-                <option value="preset:set4">🧛 เด็คเรา: Set 4 อสูรยุโรป (40+10)</option>
-              </select>
-              <select id="solo-ai-deck-selector" class="mt-2 w-full bg-slate-900 border border-rose-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-rose-200 outline-none">
-                <option value="preset:set1">👹 บอท AI: Set 1 ผีพื้นบ้านไทย</option>
-                <option value="preset:set2">👹 บอท AI: Set 2 อสูรไพร & สุสาน</option>
-                <option value="preset:set3">👹 บอท AI: Set 3 ขบวนร้อยอสูรญี่ปุ่น</option>
-                <option value="preset:set4" selected>👹 บอท AI: Set 4 อสูรยุโรป</option>
-              </select>
-            </div>
-            <button type="button" onclick="startSoloAiRoom()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg cursor-pointer transition">
-              ⚔️ เริ่มดวลกับ AI ทันที
-            </button>
+      <div id="online-lobby-box" class="bg-slate-900/95 border border-rose-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl max-w-4xl mx-auto w-full flex flex-col gap-5">
+        <!-- แถบเลือกเด็คหลักของผู้เล่น (ใช้ร่วมกันทุกโหมด) -->
+        <div class="bg-slate-950/90 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-amber-300">🃏 1. เลือกเด็คของคุณสำหรับลงสนาม (40 เล่น + 10 มานา):</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">เลือกได้ทั้งเด็คสำเร็จรูป Set 1–4 หรือเด็คที่คุณจัดและบันทึกไว้</div>
           </div>
+          <select id="online-deck-selector" class="w-full sm:w-80 bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-xs font-extrabold text-emerald-200 outline-none">
+            <option value="preset:set1">🇹🇭 เด็คเรา: Set 1 ผีพื้นบ้านไทย (40+10)</option>
+            <option value="preset:set2">🌲 เด็คเรา: Set 2 อสูรไพร & สุสาน (40+10)</option>
+            <option value="preset:set3">🇯🇵 เด็คเรา: Set 3 ขบวนร้อยอสูรญี่ปุ่น (40+10)</option>
+            <option value="preset:set4">🧛 เด็คเรา: Set 4 อสูรยุโรป (40+10)</option>
+          </select>
+        </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <!-- ฝั่งสร้างห้อง (Host) -->
           <div class="bg-slate-950/90 border border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
             <div>
               <h3 class="text-sm font-extrabold text-amber-300">👑 สร้างห้องดวลกับเพื่อน (Host)</h3>
-              <p class="text-xs text-slate-400 mt-1">สร้างห้องและรับรหัสห้อง 6 หลักสำหรับส่งให้เพื่อนเข้าร่วม (คุณจะได้เป็นฝ่ายเริ่มก่อนในเทิร์นที่ 1)</p>
+              <p class="text-xs text-slate-400 mt-1">กดปุ่มด้านล่างเพื่อสร้างห้องและรับรหัสห้อง 6 หลักส่งให้เพื่อนเข้าร่วมทันที</p>
             </div>
             <button type="button" onclick="createOnlineRoom()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-lg cursor-pointer transition">
               ➕ สร้างห้องออนไลน์ตอนนี้
@@ -262,6 +253,23 @@
                 เข้าร่วม
               </button>
             </div>
+          </div>
+
+          <!-- ฝั่งทดลองเล่นกับ AI (Solo Test) -->
+          <div class="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-emerald-300">🤖 ทดลองเล่น 1v1 กับ AI</h3>
+              <p class="text-xs text-slate-400 mt-1">เลือกเด็คคู่ต่อสู้ AI ด้านล่างแล้วกดเริ่มดวลได้ทันทีโดยไม่ต้องรอเพื่อน</p>
+              <select id="solo-ai-deck-selector" class="mt-2.5 w-full bg-slate-900 border border-rose-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-rose-200 outline-none">
+                <option value="preset:set1">👹 บอท AI: Set 1 ผีพื้นบ้านไทย</option>
+                <option value="preset:set2">👹 บอท AI: Set 2 อสูรไพร & สุสาน</option>
+                <option value="preset:set3">👹 บอท AI: Set 3 ขบวนร้อยอสูรญี่ปุ่น</option>
+                <option value="preset:set4" selected>👹 บอท AI: Set 4 อสูรยุโรป</option>
+              </select>
+            </div>
+            <button type="button" onclick="startSoloAiRoom()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg cursor-pointer transition">
+              ⚔️ เริ่มดวลกับ AI ทันที
+            </button>
           </div>
         </div>
       </div>
@@ -1351,11 +1359,6 @@
     }
 
     window.createOnlineRoom = async function () {
-      if (!currentUser || !db) {
-        showToast('⚠️ โหมดออฟไลน์ไม่สามารถสร้างห้องออนไลน์ได้ กรุณากด "⚔️ เริ่มดวลกับ AI ทันที" หรือตั้งค่าออนไลน์', true);
-        return;
-      }
-      isSoloAiMode = false;
       const selVal = document.getElementById('online-deck-selector')?.value || 'preset:set1';
       const decks = buildDecksFromSelection(selVal);
       const roomCode = generateRoomCode();
@@ -1370,11 +1373,30 @@
         logs: [
           { text: `🔑 สร้างห้อง ${roomCode} สำเร็จ! กำลังรอเพื่อนกรอกรหัสเข้าร่วม...`, color: 'text-amber-300 font-bold' }
         ],
-        host: createEmptySideState(currentUser.uid, decks),
+        host: createEmptySideState(currentUser?.uid || 'local-host', decks),
         guest: null,
         updatedAt: Date.now()
       };
 
+      if (!currentUser || !db) {
+        isSoloAiMode = true;
+        activeRoomCode = roomCode;
+        activeRoomRole = 'host';
+        onlineSelectedHandIdx = null;
+        onlineSelectedLaneIdx = null;
+        onlineShiftMode = false;
+        onlineMulliganPicked = [];
+        currentRoomData = roomPayload;
+        document.getElementById('online-lobby-box').classList.add('hidden');
+        document.getElementById('online-arena-box').classList.remove('hidden');
+        document.getElementById('online-arena-box').classList.add('flex');
+        document.getElementById('active-room-code').textContent = roomCode;
+        renderOnlineArena();
+        showToast(`🔑 สร้างห้อง ${roomCode} แล้ว! (หากเล่นข้ามเครื่องบน GitHub อย่าลืมกด "⚙️ ตั้งค่าออนไลน์" ด้านบนด้วยครับ)`, true);
+        return;
+      }
+
+      isSoloAiMode = false;
       try {
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tcg_rooms', roomCode), roomPayload);
         attachRoomListener(roomCode, 'host');
