@@ -119,9 +119,6 @@
           <button type="button" onclick="openSoloAiDirectly()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
             ⚔️ เข้าสนามทดลองเล่นกับ AI
           </button>
-          <button type="button" onclick="exportCardDatabaseJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-extrabold text-xs shadow transition cursor-pointer">
-            💾 สำรองข้อมูล (.json)
-          </button>
         </div>
       </div>
 
@@ -653,14 +650,19 @@
       }
     }
 
-    // ตรวจสอบไฟล์รูปถาวรในโฟลเดอร์ cards/ (จัดลำดับ .png เป็นอันดับแรก ตามด้วย .jpg และ .webp)
+    // ตรวจสอบไฟล์รูปถาวรในโฟลเดอร์ cards/ หรือหน้าหลักของ Repository (รองรับทั้ง .png, .PNG, .jpg, .webp)
     function probeStaticFolderArts() {
       if (window.location.protocol === 'about:' || window.location.protocol === 'data:') return;
       cardsState.forEach((card) => {
         const cleanId = card.num.replace('#', '');
-        // ตั้งค่าเริ่มต้นชี้ไปที่ cards/001.png ทันทีเพื่อให้ GitHub Pages แสดงผลโดยไม่กระพริบ
-        folderResolvedUrl[card.num] = `cards/${cleanId}.png`;
-        const candidates = [`cards/${cleanId}.png`, `cards/${cleanId}.jpg`, `cards/${cleanId}.webp`];
+        const candidates = [
+          `cards/${cleanId}.png`,
+          `cards/${cleanId}.PNG`,
+          `${cleanId}.png`,
+          `${cleanId}.PNG`,
+          `cards/${cleanId}.jpg`,
+          `cards/${cleanId}.webp`
+        ];
         folderProbeStatus[card.num] = 'pending';
 
         const tryCandidate = (idx) => {
