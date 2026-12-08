@@ -124,7 +124,7 @@
             <div class="text-sm font-extrabold text-amber-300">🃏 1. เลือกเด็คของคุณสำหรับลงสนาม (40 การ์ดเล่น + 10 มานา)</div>
             <div class="text-xs text-slate-400 mt-0.5">ใช้ได้ทั้งโหมดสร้างห้องดวลเพื่อน, เข้าร่วมห้อง และทดลองสู้กับ AI</div>
           </div>
-          <select id="active-player-deck-select" class="bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-emerald-200 outline-none">
+          <select id="active-player-deck-select" onchange="syncDeckSelectorUI(this.value)" class="bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-emerald-200 outline-none">
             <option value="set1">🇹🇭 Set 1: ปฐมบทผีพื้นบ้านไทย (40+10)</option>
             <option value="set2">🌲 Set 2: อสูรไพร &amp; สุสาน (40+10)</option>
             <option value="set3">🇯🇵 Set 3: ขบวนร้อยอสูรญี่ปุ่น (40+10)</option>
@@ -148,10 +148,17 @@
           </div>
 
           <!-- 2. เข้าร่วมห้อง (Guest) -->
-          <div class="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 flex flex-col justify-between gap-4">
+          <div class="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
             <div>
               <h2 class="text-sm font-extrabold text-sky-300">🚪 เข้าร่วมห้องของเพื่อน (Guest)</h2>
-              <p class="text-xs text-slate-400 mt-1 leading-relaxed">กรอกรหัสห้อง 6 หลักที่ได้รับจากเพื่อนเพื่อเข้าสู่สนามเดียวกันทันที</p>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">เลือกเด็คและกรอกรหัสห้อง 6 หลักที่ได้รับจากเพื่อนเพื่อเข้าสู่สนามเดียวกัน</p>
+              <select id="guest-join-deck-select" onchange="syncDeckSelectorUI(this.value)" class="mt-2 w-full bg-slate-900 border border-sky-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-sky-200 outline-none">
+                <option value="set1">เด็คเรา: 🇹🇭 Set 1 ผีพื้นบ้านไทย</option>
+                <option value="set2">เด็คเรา: 🌲 Set 2 อสูรไพร &amp; สุสาน</option>
+                <option value="set3">เด็คเรา: 🇯🇵 Set 3 ร้อยอสูรญี่ปุ่น</option>
+                <option value="set4">เด็คเรา: 🧛 Set 4 อสูรยุโรป</option>
+                <option value="custom">เด็คเรา: ✨ เด็คที่จัดเอง (50 ใบ)</option>
+              </select>
             </div>
             <div class="flex items-center gap-2">
               <input type="text" id="join-room-code-input" maxlength="6" placeholder="รหัส 6 หลัก" class="min-w-0 flex-1 bg-slate-900 border border-sky-500/50 rounded-xl px-2.5 py-2 text-center text-sm font-extrabold tracking-widest uppercase text-white outline-none" />
@@ -206,6 +213,16 @@
         <div id="waiting-opponent-banner" class="hidden bg-amber-950/60 border-2 border-amber-400 rounded-2xl p-5 text-center flex flex-col items-center gap-2.5">
           <div class="text-lg font-extrabold text-amber-300">⏳ กำลังรอเพื่อนเข้าร่วมห้อง...</div>
           <div class="text-xs text-slate-200">ส่งรหัสห้อง <span id="waiting-room-code-text" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-amber-400 text-amber-300 font-mono text-base font-extrabold tracking-widest">------</span> หรือกดปุ่มคัดลอกลิงก์ด้านล่างส่งให้เพื่อน</div>
+          <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-950/80 border border-amber-500/40 rounded-xl px-3.5 py-2 mt-1">
+            <label for="waiting-room-deck-select" class="text-xs font-bold text-emerald-300">🃏 เด็คของคุณในห้องนี้:</label>
+            <select id="waiting-room-deck-select" onchange="changeDeckInWaitingRoom(this.value)" class="bg-slate-900 border border-emerald-500/50 rounded-lg px-2.5 py-1 text-xs font-bold text-emerald-200 outline-none">
+              <option value="set1">🇹🇭 Set 1: ปฐมบทผีพื้นบ้านไทย (40+10)</option>
+              <option value="set2">🌲 Set 2: อสูรไพร &amp; สุสาน (40+10)</option>
+              <option value="set3">🇯🇵 Set 3: ขบวนร้อยอสูรญี่ปุ่น (40+10)</option>
+              <option value="set4">🧛 Set 4: อสูรรัตติกาลยุโรป (40+10)</option>
+              <option value="custom">✨ เด็คที่จัดเองในหน้าจัดเด็ค (50 ใบ)</option>
+            </select>
+          </div>
           <button type="button" onclick="copyRoomInviteLink()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow cursor-pointer">
             📋 คัดลอกลิงก์เข้าห้องส่งให้เพื่อน
           </button>
@@ -220,7 +237,7 @@
               <div class="flex items-center gap-3">
                 <div class="px-3.5 py-1 rounded-xl bg-rose-950 border border-rose-500/60 text-center">
                   <div class="text-[10px] font-bold text-rose-300">❤️ HP คู่ต่อสู้</div>
-                  <div class="text-lg font-extrabold text-white" id="opp-hp-val">20 / 20</div>
+                  <div class="text-lg font-extrabold text-white" id="opp-hp-val">30 / 30</div>
                 </div>
                 <div class="text-xs text-slate-300 space-y-0.5">
                   <div>🔮 มานาคู่ต่อสู้: <strong class="text-amber-300" id="opp-mana-val">0 / 0</strong> • ✋ บนมือ: <strong class="text-sky-300" id="opp-hand-val">0</strong> ใบ</div>
@@ -267,7 +284,7 @@
                 <div class="flex flex-wrap items-center gap-3">
                   <div class="px-3.5 py-1 rounded-xl bg-emerald-950 border border-emerald-500/60 text-center">
                     <div class="text-[10px] font-bold text-emerald-300">❤️ HP ของคุณ</div>
-                    <div class="text-lg font-extrabold text-white" id="my-hp-val">20 / 20</div>
+                    <div class="text-lg font-extrabold text-white" id="my-hp-val">30 / 30</div>
                   </div>
                   <div class="px-3.5 py-1 rounded-xl bg-blue-950 border border-amber-400/60 text-center">
                     <div class="text-[10px] font-bold text-amber-300">🔮 มานาพร้อมใช้</div>
@@ -660,7 +677,7 @@
         if (roomParam) {
           const input = document.getElementById('join-room-code-input');
           if (input) input.value = roomParam.toUpperCase();
-          showToast(`📩 พบคำเชิญเข้าห้อง ${roomParam.toUpperCase()} กดปุ่ม "เข้าร่วม" ได้เลย!`);
+          showToast(`📩 พบคำเชิญเข้าห้อง ${roomParam.toUpperCase()} เลือกเด็คแล้วกด "เข้าร่วม" ได้เลย!`);
         }
       } catch (err) {
         console.error('Firebase connection error:', err);
@@ -779,8 +796,8 @@
       return {
         uid,
         label,
-        hp: 20,
-        maxHp: 20,
+        hp: 30,
+        maxHp: 30,
         mana: 0,
         maxMana: 0,
         shiftedThisTurn: false,
@@ -801,6 +818,33 @@
       return code;
     }
 
+    window.syncDeckSelectorUI = function (deckChoice) {
+      ['active-player-deck-select', 'guest-join-deck-select', 'waiting-room-deck-select'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = deckChoice;
+      });
+    };
+
+    window.changeDeckInWaitingRoom = async function (deckChoice) {
+      syncDeckSelectorUI(deckChoice);
+      if (!roomState || roomState.status !== 'waiting' || arenaMode !== 'online' || !activeRoomCode || !db) return;
+      if (deckChoice === 'custom' && getCustomDeckCountsSummary().total !== 50) {
+        showToast(`⚠️ เด็คที่จัดเองมี ${getCustomDeckCountsSummary().total}/50 ใบ (ระบบจะใช้ Set 1 แทนจนกว่าจะจัดครบ 50 ใบ)`, true);
+      }
+      const next = JSON.parse(JSON.stringify(roomState));
+      next.host = createEmptySideState(deckChoice, currentUser.uid, 'Host');
+      const deckNames = {
+        set1: 'Set 1: ผีพื้นบ้านไทย',
+        set2: 'Set 2: อสูรไพร & สุสาน',
+        set3: 'Set 3: ร้อยอสูรญี่ปุ่น',
+        set4: 'Set 4: อสูรยุโรป',
+        custom: 'เด็คที่จัดเอง'
+      };
+      appendRoomLog(next, `🃏 Host เปลี่ยนเด็คเตรียมรบเป็น "${deckNames[deckChoice] || deckChoice}"`, 'text-emerald-300');
+      await commitRoomUpdate(next);
+      showToast(`🃏 เปลี่ยนเด็คในห้องรอเป็น ${deckNames[deckChoice] || deckChoice} แล้ว`);
+    };
+
     function getRoomDocRef(code) {
       return doc(db, 'artifacts', appId, 'public', 'data', 'tcg_online_rooms', code);
     }
@@ -812,6 +856,7 @@
       }
 
       const deckChoice = document.getElementById('active-player-deck-select')?.value || 'set1';
+      syncDeckSelectorUI(deckChoice);
       const code = generateRoomCode6();
       const hostSide = createEmptySideState(deckChoice, currentUser.uid, 'Host');
 
@@ -877,7 +922,8 @@
           return;
         }
 
-        const deckChoice = document.getElementById('active-player-deck-select')?.value || 'set4';
+        const deckChoice = document.getElementById('guest-join-deck-select')?.value || document.getElementById('active-player-deck-select')?.value || 'set4';
+        syncDeckSelectorUI(deckChoice);
         const guestSide = createEmptySideState(deckChoice, currentUser.uid, 'Guest');
         const nextLogs = [
           { text: '⚔️ ผู้เล่นคนที่ 2 เข้าร่วมห้องแล้ว! เข้าสู่ช่วงเปลี่ยนไพ่เริ่มต้น (Mulligan)', color: 'text-emerald-300 font-bold' },
@@ -1673,6 +1719,11 @@
       document.getElementById('custom-deck-count').textContent = sum.total;
       document.getElementById('custom-main-count').textContent = sum.main;
       document.getElementById('custom-mana-count').textContent = sum.mana;
+
+      ['active-player-deck-select', 'guest-join-deck-select', 'waiting-room-deck-select'].forEach(id => {
+        const opt = document.querySelector(`#${id} option[value="custom"]`);
+        if (opt) opt.textContent = `✨ เด็คที่จัดเอง (${sum.total}/50 ใบ)`;
+      });
 
       const poolEl = document.getElementById('deck-pool-grid');
       poolEl.innerHTML = CARDS_64
