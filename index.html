@@ -18,7 +18,21 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
       50% { box-shadow: 0 0 14px 3px rgba(52, 211, 153, 0.25); }
     }
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-1.5deg); box-shadow: 0 0 18px rgba(244, 63, 94, 0.85); }
+      40% { transform: translateX(6px) rotate(1.5deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes summonPop {
+      0% { transform: scale(0.84); box-shadow: 0 0 22px rgba(251, 191, 36, 0.9); }
+      70% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
     .ready-glow { animation: pulseReady 2s infinite; }
+    .anim-hit-shake { animation: hitShake 0.45s ease-in-out; }
+    .anim-summon-pop { animation: summonPop 0.42s ease-out; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #475569; border-radius: 999px; }
@@ -60,8 +74,51 @@
       <div class="text-5xl" id="end-emoji">🏆</div>
       <h2 class="text-2xl font-extrabold text-amber-300" id="end-title">ชัยชนะเป็นของคุณ!</h2>
       <p class="text-sm text-slate-300" id="end-desc">จบการดวลเรียบร้อยแล้ว</p>
-      <button type="button" onclick="leaveBattleRoom()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer">
-        🔙 กลับสู่ล็อบบี้ออนไลน์
+      <div id="rematch-status-banner" class="hidden text-xs font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-500/50 rounded-xl px-3 py-2"></div>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button type="button" id="btn-request-rematch" onclick="requestRematchInRoom()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg cursor-pointer transition">
+          ⚔️ ขอแก้มืออีกครั้ง (Rematch)
+        </button>
+        <button type="button" onclick="leaveBattleRoom()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 font-extrabold text-sm cursor-pointer transition">
+          🔙 กลับสู่ล็อบบี้
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างดูไพ่ในสุสาน (Graveyard Viewer Modal) -->
+  <div id="graveyard-viewer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4" onclick="closeGraveyardViewer()">
+    <div class="bg-slate-900 border-2 border-purple-500 rounded-2xl max-w-2xl w-full p-5 shadow-2xl flex flex-col gap-3.5" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h3 class="text-base font-extrabold text-purple-300" id="gy-modal-title">🪦 สุสานของคุณ</h3>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="gy-tab-mine" onclick="openGraveyardViewer('mine')" class="px-3 py-1 rounded-lg bg-purple-600 text-white text-xs font-bold cursor-pointer">สุสานเรา</button>
+          <button type="button" id="gy-tab-opp" onclick="openGraveyardViewer('opp')" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">สุสานคู่ต่อสู้</button>
+        </div>
+      </div>
+      <div id="gy-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+      <button type="button" onclick="closeGraveyardViewer()" class="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs cursor-pointer">
+        ปิดหน้าต่างสุสาน
+      </button>
+    </div>
+  </div>
+
+  <!-- หน้าต่างโต้ตอบ / ขัดจังหวะการโจมตี (Reactive Counter Interrupt) -->
+  <div id="reactive-counter-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4">
+    <div class="bg-slate-900 border-2 border-rose-500 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-3.5 animate-pulse">
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-3 py-1 rounded-full bg-rose-950 border border-rose-400 text-rose-200 text-xs font-extrabold">⚡ โอกาสสวนกลับ (INTERRUPT)!</span>
+        <span class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-xs font-extrabold" id="counter-timer-badge">⏳ เหลือ 12 วินาที</span>
+      </div>
+      <div class="bg-slate-950/90 border border-rose-500/40 rounded-xl p-3 text-xs text-slate-200 leading-relaxed" id="counter-attack-summary">
+        คู่ต่อสู้กำลังสั่งโจมตี! เลือกอาคมบนมือเพื่อโต้กลับทันที
+      </div>
+      <div>
+        <div class="text-xs font-bold text-amber-300 mb-2">เลือกการ์ดอาคมโต้กลับบนมือของคุณ (หรือกดปล่อยผ่าน):</div>
+        <div id="counter-cards-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+      <button type="button" onclick="resolveCounterResponse(-1)" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-extrabold text-xs cursor-pointer">
+        🛡️ ไม่ใช้การ์ดโต้กลับ (ปล่อยให้โจมตีตามปกติ)
       </button>
     </div>
   </div>
@@ -93,6 +150,7 @@
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="cloud-status-pill" class="px-2.5 py-0.5 rounded-full bg-amber-950 border border-amber-500/50 text-amber-200 font-bold">⏳ กำลังเชื่อมต่อ Firebase...</span>
           <span class="text-slate-400">รหัสผู้เล่น: <strong id="player-uid-label" class="text-sky-300 font-mono">กำลังสร้าง...</strong></span>
+          <button type="button" id="sound-toggle-btn" onclick="toggleGameSound()" class="px-2 py-0.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/50 text-[11px] font-bold cursor-pointer">🔊 เสียง: เปิด</button>
           <button type="button" onclick="openCloudConfigModal()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-semibold cursor-pointer">⚙️ ตั้งค่าออนไลน์</button>
         </div>
       </div>
@@ -105,7 +163,7 @@
           🃏 จัดเด็ค 40+10 (<span id="nav-deck-total">0</span>/50)
         </button>
         <button type="button" id="nav-cards-btn" onclick="switchMainTab('cards')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 border border-slate-700 cursor-pointer">
-          🗄️ คลังการ์ด (64/64)
+          🗄️ คลังการ์ด (74/74)
         </button>
       </nav>
     </header>
@@ -125,6 +183,7 @@
             <div class="text-xs text-slate-400 mt-0.5">ใช้ได้ทั้งโหมดสร้างห้องดวลเพื่อน, เข้าร่วมห้อง และทดลองสู้กับ AI</div>
           </div>
           <select id="active-player-deck-select" onchange="syncDeckSelectorUI(this.value)" class="bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-emerald-200 outline-none">
+            <option value="neutral_test">🌟 ชุดทดสอบการ์ดกลาง (#061–#070 + ผสม)</option>
             <option value="set1">🇹🇭 Set 1: ปฐมบทผีพื้นบ้านไทย (40+10)</option>
             <option value="set2">🌲 Set 2: อสูรไพร &amp; สุสาน (40+10)</option>
             <option value="set3">🇯🇵 Set 3: ขบวนร้อยอสูรญี่ปุ่น (40+10)</option>
@@ -153,6 +212,7 @@
               <h2 class="text-sm font-extrabold text-sky-300">🚪 เข้าร่วมห้องของเพื่อน (Guest)</h2>
               <p class="text-xs text-slate-400 mt-1 leading-relaxed">เลือกเด็คและกรอกรหัสห้อง 6 หลักที่ได้รับจากเพื่อนเพื่อเข้าสู่สนามเดียวกัน</p>
               <select id="guest-join-deck-select" onchange="syncDeckSelectorUI(this.value)" class="mt-2 w-full bg-slate-900 border border-sky-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-sky-200 outline-none">
+                <option value="neutral_test">เด็คเรา: 🌟 ชุดทดสอบการ์ดกลาง (#061–#070)</option>
                 <option value="set1">เด็คเรา: 🇹🇭 Set 1 ผีพื้นบ้านไทย</option>
                 <option value="set2">เด็คเรา: 🌲 Set 2 อสูรไพร &amp; สุสาน</option>
                 <option value="set3">เด็คเรา: 🇯🇵 Set 3 ร้อยอสูรญี่ปุ่น</option>
@@ -216,6 +276,7 @@
           <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-950/80 border border-amber-500/40 rounded-xl px-3.5 py-2 mt-1">
             <label for="waiting-room-deck-select" class="text-xs font-bold text-emerald-300">🃏 เด็คของคุณในห้องนี้:</label>
             <select id="waiting-room-deck-select" onchange="changeDeckInWaitingRoom(this.value)" class="bg-slate-900 border border-emerald-500/50 rounded-lg px-2.5 py-1 text-xs font-bold text-emerald-200 outline-none">
+              <option value="neutral_test">🌟 ชุดทดสอบการ์ดกลาง (#061–#070)</option>
               <option value="set1">🇹🇭 Set 1: ปฐมบทผีพื้นบ้านไทย (40+10)</option>
               <option value="set2">🌲 Set 2: อสูรไพร &amp; สุสาน (40+10)</option>
               <option value="set3">🇯🇵 Set 3: ขบวนร้อยอสูรญี่ปุ่น (40+10)</option>
@@ -237,11 +298,11 @@
               <div class="flex items-center gap-3">
                 <div class="px-3.5 py-1 rounded-xl bg-rose-950 border border-rose-500/60 text-center">
                   <div class="text-[10px] font-bold text-rose-300">❤️ HP คู่ต่อสู้</div>
-                  <div class="text-lg font-extrabold text-white" id="opp-hp-val">20 / 20</div>
+                  <div class="text-lg font-extrabold text-white" id="opp-hp-val">30 / 30</div>
                 </div>
                 <div class="text-xs text-slate-300 space-y-0.5">
                   <div>🔮 มานาคู่ต่อสู้: <strong class="text-amber-300" id="opp-mana-val">0 / 0</strong> • ✋ บนมือ: <strong class="text-sky-300" id="opp-hand-val">0</strong> ใบ</div>
-                  <div>📚 กองหลัก: <strong class="text-white" id="opp-deck-val">40</strong> • 🪦 สุสาน: <strong class="text-purple-300" id="opp-gy-val">0</strong></div>
+                  <div>📚 กองหลัก: <strong class="text-white" id="opp-deck-val">40</strong> • <button type="button" onclick="openGraveyardViewer('opp')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-950/90 hover:bg-purple-800 border border-purple-500/50 text-purple-200 font-bold cursor-pointer">🪦 ดูสุสาน: <strong id="opp-gy-val">0</strong></button></div>
                 </div>
               </div>
               <div class="text-xs text-slate-300 font-semibold" id="opp-status-hint">แนวรบฝั่งคู่ต่อสู้</div>
@@ -284,7 +345,7 @@
                 <div class="flex flex-wrap items-center gap-3">
                   <div class="px-3.5 py-1 rounded-xl bg-emerald-950 border border-emerald-500/60 text-center">
                     <div class="text-[10px] font-bold text-emerald-300">❤️ HP ของคุณ</div>
-                    <div class="text-lg font-extrabold text-white" id="my-hp-val">20 / 20</div>
+                    <div class="text-lg font-extrabold text-white" id="my-hp-val">30 / 30</div>
                   </div>
                   <div class="px-3.5 py-1 rounded-xl bg-blue-950 border border-amber-400/60 text-center">
                     <div class="text-[10px] font-bold text-amber-300">🔮 มานาพร้อมใช้</div>
@@ -292,7 +353,7 @@
                   </div>
                   <div class="text-xs text-slate-300 space-y-0.5">
                     <div>📚 กองหลัก: <strong class="text-white" id="my-deck-val">40</strong> • 🕯️ กองมานา: <strong class="text-amber-300" id="my-manadeck-val">10</strong></div>
-                    <div>🪦 สุสาน: <strong class="text-purple-300" id="my-gy-val">0</strong></div>
+                    <div><button type="button" onclick="openGraveyardViewer('mine')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-950/90 hover:bg-purple-800 border border-purple-500/50 text-purple-200 font-bold cursor-pointer">🪦 ดูสุสานของเรา: <strong id="my-gy-val">0</strong></button></div>
                   </div>
                 </div>
 
@@ -339,13 +400,14 @@
     <section id="tab-deck" class="hidden grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <div class="lg:col-span-7 bg-slate-900/95 border border-amber-500/30 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
-          <h2 class="text-sm font-extrabold text-amber-300">คลังการ์ดสำหรับจัดเด็ค (64 แบบ)</h2>
+          <h2 class="text-sm font-extrabold text-amber-300">คลังการ์ดสำหรับจัดเด็ค (74 แบบ)</h2>
           <div class="flex flex-wrap gap-1 text-xs font-bold" id="deck-filter-tabs">
             <button type="button" onclick="setDeckFilter('all')" class="df-btn px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 cursor-pointer" data-f="all">ทั้งหมด</button>
             <button type="button" onclick="setDeckFilter('set1')" class="df-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 cursor-pointer" data-f="set1">Set 1</button>
             <button type="button" onclick="setDeckFilter('set2')" class="df-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 cursor-pointer" data-f="set2">Set 2</button>
             <button type="button" onclick="setDeckFilter('set3')" class="df-btn px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 cursor-pointer" data-f="set3">Set 3</button>
             <button type="button" onclick="setDeckFilter('set4')" class="df-btn px-2.5 py-1 rounded-lg bg-slate-800 text-purple-300 cursor-pointer" data-f="set4">Set 4</button>
+            <button type="button" onclick="setDeckFilter('neutral')" class="df-btn px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 cursor-pointer" data-f="neutral">การ์ดกลาง</button>
             <button type="button" onclick="setDeckFilter('mana')" class="df-btn px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 cursor-pointer" data-f="mana">มานา</button>
           </div>
         </div>
@@ -378,14 +440,15 @@
     <section id="tab-cards" class="hidden flex-col gap-4">
       <div class="bg-slate-900/95 border border-amber-500/35 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-1.5 text-xs font-bold" id="gallery-filter-tabs">
-          <button type="button" onclick="setGalleryFilter('all')" class="gf-btn px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 cursor-pointer" data-g="all">ทั้งหมด (64)</button>
+          <button type="button" onclick="setGalleryFilter('all')" class="gf-btn px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 cursor-pointer" data-g="all">ทั้งหมด (74)</button>
           <button type="button" onclick="setGalleryFilter('set1')" class="gf-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 cursor-pointer" data-g="set1">🇹🇭 Set 1 (#001-015)</button>
           <button type="button" onclick="setGalleryFilter('set2')" class="gf-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 cursor-pointer" data-g="set2">🌲 Set 2 (#016-030)</button>
           <button type="button" onclick="setGalleryFilter('set3')" class="gf-btn px-3 py-1.5 rounded-xl bg-slate-800 text-rose-300 cursor-pointer" data-g="set3">🇯🇵 Set 3 (#031-045)</button>
           <button type="button" onclick="setGalleryFilter('set4')" class="gf-btn px-3 py-1.5 rounded-xl bg-slate-800 text-purple-300 cursor-pointer" data-g="set4">🧛 Set 4 (#046-060)</button>
+          <button type="button" onclick="setGalleryFilter('neutral')" class="gf-btn px-3 py-1.5 rounded-xl bg-slate-800 text-cyan-300 cursor-pointer" data-g="neutral">✨ การ์ดกลาง (#061-070)</button>
           <button type="button" onclick="setGalleryFilter('mana')" class="gf-btn px-3 py-1.5 rounded-xl bg-slate-800 text-amber-300 cursor-pointer" data-g="mana">🕯️ มานา (#M01-M04)</button>
         </div>
-        <input type="text" id="gallery-search-input" oninput="renderCardsGallery()" placeholder="🔍 ค้นหาชื่อการ์ด หรือรหัส เช่น #055..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none w-full sm:w-64" />
+        <input type="text" id="gallery-search-input" oninput="renderCardsGallery()" placeholder="🔍 ค้นหาชื่อการ์ด หรือรหัส เช่น #065..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none w-full sm:w-64" />
       </div>
 
       <div id="cards-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
@@ -463,6 +526,16 @@
       { num: '#058', setGroup: 'set4', theme: 'relic', cost: 2, name: 'เครื่องรางกางเขนศักดิ์สิทธิ์', typeLabel: 'ประเภท: เครื่องราง • อาวุธนักล่า', skillTitle: 'พิฆาตอสูรรัตติกาล:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +2 ATK / +1 HP', flavor: '"แสงศักดิ์สิทธิ์จากกางเขนเงินแผดเผาความมืดมิดจนมอดไหม้"', atk: 2, hp: 1 },
       { num: '#059', setGroup: 'set4', theme: 'spell', cost: 3, name: 'อาคมพิธีกรรมปลุกชีพ', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'เนโครแมนซี:', skillDesc: 'สร้างความเสียหาย 3 หน่วยให้วิญญาณศัตรูเป้าหมาย', flavor: '"วงแหวนอาคมสีเลือดปลุกซากศพในสุสานให้ลุกขึ้นรับใช้อีกครั้ง"', atk: 0, hp: 0 },
       { num: '#060', setGroup: 'set4', theme: 'spirit', cost: 2, name: 'อสูรรับใช้ฝูงหมาป่า', typeLabel: 'ประเภท: วิญญาณ • เผ่า: สัตว์อสูร', skillTitle: 'พุ่งโจมตี:', skillDesc: 'พุ่งโจมตี จู่โจมวิญญาณศัตรูได้ทันทีในเทิร์นที่ลง', flavor: '"เสียงหอนก้องป่าหิมะ คือสัญญาณการไล่ล่าของฝูงหมาป่าปีศาจ"', atk: 2, hp: 2 },
+      { num: '#061', setGroup: 'neutral', theme: 'spirit', cost: 1, name: 'โจรสุสาน', typeLabel: 'ประเภท: วิญญาณ • เผ่า: ทั่วไป (Neutral)', skillTitle: 'ขโมยวิญญาณ:', skillDesc: 'เมื่อการ์ดใบนี้ลงสนาม เลือกการ์ดในสุสานคู่ต่อสู้ 1 ใบ แล้วนำกลับเข้ากองการ์ดคู่ต่อสู้ (สับกอง)', flavor: '"ของมีค่าในสุสานนี้...ข้าจองหมดแล้ว"', atk: 2, hp: 1 },
+      { num: '#062', setGroup: 'neutral', theme: 'spell', cost: 3, name: 'พิธีกรรมเพลิงชำระ', typeLabel: 'ประเภท: อาคม • ร่ายทันที (Sacred)', skillTitle: 'ชำระล้าง:', skillDesc: 'ทำลายยูนิตหรือสถานที่ (Location) ฝ่ายตรงข้าม 1 ใบ และทำลายยูนิตหรือสถานที่ฝ่ายเรา 1 ใบ', flavor: '"เปลวไฟแห่งธรรมจะเผาผลาญทั้งความมืดและอวิชชาให้สิ้นซาก"', atk: 0, hp: 0 },
+      { num: '#063', setGroup: 'neutral', theme: 'location', cost: 4, name: 'รัตนโกสินทร์สูญสิ้น', typeLabel: 'ประเภท: สถานที่ • เขตแดนโบราณ (Ancient)', skillTitle: 'ซากอารยธรรม:', skillDesc: 'ทุกต้นเทิร์นของคุณ ยูนิตฝ่ายเราในเลนนี้และเลนติดกันได้รับ +1/+1', flavor: '"ความรุ่งโรจน์ในอดีต บัดนี้เหลือเพียงตำนาน"', atk: 0, hp: 0 },
+      { num: '#064', setGroup: 'neutral', theme: 'spirit', cost: 5, name: 'ยักษ์ทวารบาลผู้พิทักษ์ประตูภพ', typeLabel: 'ประเภท: วิญญาณ • เผ่า: อสูรผู้พิทักษ์', skillTitle: 'ตั้งรับ & กำแพงศิลา:', skillDesc: 'ตั้งรับ เมื่อลงสนาม มอบเกราะป้องกันความเสียหายจากการโจมตีครั้งแรกให้วิญญาณฝ่ายเราในเลนติดกัน', flavor: '"ตราบใดที่ข้ายังยืนตระหง่าน อย่าหวังว่าจะก้าวข้ามธรณีประตูนี้ไปได้"', atk: 4, hp: 6 },
+      { num: '#065', setGroup: 'neutral', theme: 'spell', cost: 2, name: 'ยันต์สะท้อนอาคมกลับคืน', typeLabel: 'ประเภท: อาคม • ร่ายทันที / โต้กลับ (Interrupt)', skillTitle: 'สะท้อนกลับ:', skillDesc: '(ใช้โต้กลับระหว่างศัตรูโจมตีได้) ลดความเสียหายจากการโจมตีเหลือ 0 และสะท้อน 2 ดาเมจกลับผู้โจมตี', flavor: '"แรงอาฆาตที่เจ้าส่งมา จงย้อนกลับไปสนองตัวเจ้าเอง"', atk: 0, hp: 0 },
+      { num: '#066', setGroup: 'neutral', theme: 'spell', cost: 1, name: 'มนต์อัญเชิญหุ่นฟางรับแทน', typeLabel: 'ประเภท: อาคม • ร่ายทันที / โต้กลับ (Interrupt)', skillTitle: 'ตัวตายตัวแทน:', skillDesc: '(ใช้โต้กลับระหว่างศัตรูโจมตีได้) อัญเชิญ หุ่นฟางอาคม (0/2, ตั้งรับ) ลงเลนที่ถูกโจมตีเพื่อรับแทนทันที', flavor: '"หุ่นฟางผูกด้ายแดง รับคมเขี้ยวแทนผู้เป็นนายในเสี้ยววินาที"', atk: 0, hp: 0 },
+      { num: '#067', setGroup: 'neutral', theme: 'spell', cost: 3, name: 'เพลิงธรณีถล่มอาณาเขต', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'ทำลายสถานที่ & สั่นสะเทือน:', skillDesc: 'ทำลาย สถานที่ ทุกใบในเลนเป้าหมาย (ทั้งฝ่ายเราและศัตรู) และสร้างความเสียหาย 2 หน่วยให้ศัตรูในเลนนั้น', flavor: '"แผ่นดินแยกทลาย กลืนกินทั้งศาลศักดิ์สิทธิ์และปราสาทต้องสาป"', atk: 0, hp: 0 },
+      { num: '#068', setGroup: 'neutral', theme: 'spell', cost: 2, name: 'คัมภีร์เปิดเนตรวิญญาณ', typeLabel: 'ประเภท: อาคม • ร่ายทันที', skillTitle: 'เร่งจั่ว:', skillDesc: 'จั่วการ์ด 2 ใบจากกองหลัก จากนั้นเลือกทิ้งการ์ดบนมือ 1 ใบลงสุสาน', flavor: '"ความรู้ต้องห้ามแลกมาด้วยเศษเสี้ยวของดวงจิต"', atk: 0, hp: 0 },
+      { num: '#069', setGroup: 'neutral', theme: 'relic', cost: 2, name: 'ตะกรุดโทนคงกระพัน', typeLabel: 'ประเภท: เครื่องราง • สวมใส่', skillTitle: 'หนังเหนียว:', skillDesc: 'วิญญาณที่สวมใส่ได้รับ +1 ATK / +2 HP และลดความเสียหายจากการต่อสู้ลง -1 (ขั้นต่ำ 1)', flavor: '"อักขระโบราณจารบนแผ่นทองแดง คุ้มครองกายเนื้อให้แคล้วคลาดจากภยันตราย"', atk: 1, hp: 2 },
+      { num: '#070', setGroup: 'neutral', theme: 'location', cost: 2, name: 'ทางสามแพร่งอาถรรพ์', typeLabel: 'ประเภท: สถานที่ • พื้นที่กลาง', skillTitle: 'จุดบรรจบวิญญาณ:', skillDesc: 'ย้ายเลนเข้าหรือออกจากเลนนี้ฟรี 1 ครั้ง/เทิร์น และเมื่อจบเทิร์น จั่วการ์ด 1 ใบหากมีวิญญาณยืนอยู่ในเลนนี้', flavor: '"จุดตัดของสามเส้นทางในยามวิกาล คือศูนย์รวมของเหล่าวิญญาณเร่ร่อน"', atk: 0, hp: 0 },
       { num: '#M01', setGroup: 'mana', theme: 'mana', cost: 0, name: 'ธูปเทียนเครื่องเซ่น', typeLabel: 'ประเภท: มานา • พื้นฐาน', skillTitle: 'ให้พลัง 1 มานา:', skillDesc: 'เพิ่มมานาสูงสุด +1 หน่วย', flavor: '"ควันธูปและแสงเทียนเปิดประตูเชื่อมพลัง"', atk: 0, hp: 0 },
       { num: '#M02', setGroup: 'mana', theme: 'mana', cost: 0, name: 'ขันครูบายศรี', typeLabel: 'ประเภท: มานา • ศักดิ์สิทธิ์', skillTitle: 'ให้พลัง 1 มานา & ฟื้นฟู:', skillDesc: 'เพิ่มมานาสูงสุด +1 และฟื้นฟู HP ผู้เล่น +1', flavor: '"บายศรีปากชามน้อมรับพลังแห่งความเมตตา"', atk: 0, hp: 0 },
       { num: '#M03', setGroup: 'mana', theme: 'mana', cost: 0, name: 'ตะเกียงน้ำมันพราย', typeLabel: 'ประเภท: มานา • อาถรรพ์', skillTitle: 'ให้พลัง 1 มานา:', skillDesc: 'เพิ่มมานาสูงสุด +1 หน่วย', flavor: '"เปลวไฟสีเขียวมรกตแลกมาด้วยหยาดเลือด"', atk: 0, hp: 0 },
@@ -470,6 +543,17 @@
     ];
 
     const PRESET_DECK_RECIPES = {
+      neutral_test: {
+        name: 'ชุดทดสอบการ์ดกลาง (#061–#070)',
+        mana: [{ num: '#M01', qty: 6 }, { num: '#M02', qty: 4 }],
+        main: [
+          { num: '#061', qty: 3 }, { num: '#066', qty: 3 }, { num: '#065', qty: 3 },
+          { num: '#068', qty: 3 }, { num: '#069', qty: 3 }, { num: '#070', qty: 3 },
+          { num: '#062', qty: 3 }, { num: '#067', qty: 3 }, { num: '#063', qty: 2 },
+          { num: '#064', qty: 2 }, { num: '#001', qty: 3 }, { num: '#004', qty: 3 },
+          { num: '#012', qty: 3 }, { num: '#014', qty: 3 }
+        ]
+      },
       set1: {
         name: 'Set 1: ผีพื้นบ้านไทย',
         mana: [{ num: '#M01', qty: 6 }, { num: '#M02', qty: 4 }],
@@ -530,6 +614,7 @@
         set2: { bg1: '#064e3b', bg2: '#050a08', accent: '#34d399', glow: '#10b981' },
         set3: { bg1: '#7f1d1d', bg2: '#09090b', accent: '#f87171', glow: '#ef4444' },
         set4: { bg1: '#31102f', bg2: '#05070e', accent: '#e11d48', glow: '#9333ea' },
+        neutral: { bg1: '#164e63', bg2: '#090d16', accent: '#38bdf8', glow: '#06b6d4' },
         mana: { bg1: '#78350f', bg2: '#0c0a09', accent: '#fde047', glow: '#f59e0b' }
       };
       const pal = palettes[card.setGroup] || palettes.set1;
@@ -564,7 +649,17 @@
 
     window.onCardArtError = function (imgEl, cardNum) {
       const cleanId = cardNum.replace('#', '');
-      const tries = [`cards/${cleanId}.PNG`, `Cards/${cleanId}.png`, `${cleanId}.png`];
+      const tries = [
+        `${cleanId}.png`,
+        `cards/${cleanId}.PNG`,
+        `${cleanId}.PNG`,
+        `cards/${cleanId}.jpg`,
+        `${cleanId}.jpg`,
+        `cards/${cleanId}.webp`,
+        `${cleanId}.webp`,
+        `images/${cleanId}.png`,
+        `assets/${cleanId}.png`
+      ];
       const step = parseInt(imgEl.dataset.step || '0', 10);
       if (step < tries.length) {
         imgEl.dataset.step = String(step + 1);
@@ -627,6 +722,114 @@
     let selectedMyLaneIdx = null;
     let shiftLaneMode = false;
     let myMulliganPicks = [];
+    let counterIntervalId = null;
+    let counterExpiresAt = 0;
+
+    // =========================================================================
+    // ระบบเสียงสังเคราะห์ Web Audio API & ตัวติดตามแอนิเมชันการปะทะ
+    // =========================================================================
+    let soundEnabled = true;
+    let sharedAudioCtx = null;
+    let prevVisualSnapshot = null;
+
+    function getAudioCtx() {
+      if (!sharedAudioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) sharedAudioCtx = new Ctx();
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    window.toggleGameSound = function () {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle-btn');
+      if (btn) {
+        btn.textContent = soundEnabled ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+        btn.className = soundEnabled
+          ? 'px-2 py-0.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/50 text-[11px] font-bold cursor-pointer'
+          : 'px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 text-[11px] font-bold cursor-pointer';
+      }
+      if (soundEnabled) playGameSfx('turn');
+    };
+
+    function playGameSfx(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'summon') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.16);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'attack') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.22);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'spell') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.2);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (type === 'counter') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.setValueAtTime(680, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else if (type === 'victory') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(392, now);
+        osc.frequency.setValueAtTime(493.88, now + 0.12);
+        osc.frequency.setValueAtTime(587.33, now + 0.24);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(330, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+    }
+
+    const COUNTER_SPELL_NUMS = ['#009', '#010', '#026', '#040', '#065', '#066'];
+
+    function getEligibleCounterCards(sideState) {
+      if (!sideState || !Array.isArray(sideState.hand)) return [];
+      const list = [];
+      sideState.hand.forEach((card, idx) => {
+        if (COUNTER_SPELL_NUMS.includes(card.num) && sideState.mana >= card.cost) {
+          list.push({ card, idx });
+        }
+      });
+      return list;
+    }
 
     function showToast(msg, isWarn = false) {
       const el = document.getElementById('global-toast');
@@ -796,8 +999,9 @@
       return {
         uid,
         label,
-        hp: 20,
-        maxHp: 20,
+        deckChoice: deckChoiceKey,
+        hp: 30,
+        maxHp: 30,
         mana: 0,
         maxMana: 0,
         shiftedThisTurn: false,
@@ -862,11 +1066,13 @@
 
       const initialRoom = {
         roomCode: code,
-        status: 'waiting', // 'waiting' | 'mulligan' | 'playing' | 'finished'
+        status: 'waiting', // 'waiting' | 'mulligan' | 'playing' | 'counter' | 'finished'
         turnNumber: 1,
         activeTurnRole: 'host',
+        pendingAttack: null,
         winnerRole: null,
         winReason: '',
+        rematchVotes: { host: false, guest: false },
         host: hostSide,
         guest: null,
         logs: [{ text: `👑 สร้างห้อง ${code} เรียบร้อย กำลังรอผู้เล่นคนที่ 2 เข้าร่วม...`, color: 'text-amber-300 font-bold' }],
@@ -1012,8 +1218,10 @@
         status: 'mulligan',
         turnNumber: 1,
         activeTurnRole: 'host',
+        pendingAttack: null,
         winnerRole: null,
         winReason: '',
+        rematchVotes: { host: false, guest: false },
         host: hostSide,
         guest: guestSide,
         logs: [{ text: '⚔️ เริ่มดวลกับ AI! เลือกเปลี่ยนไพ่เริ่มต้น (Mulligan) ด้านล่าง', color: 'text-amber-300 font-bold' }],
@@ -1034,6 +1242,7 @@
       arenaMode = 'none';
       activeRoomCode = null;
       roomState = null;
+      prevVisualSnapshot = null;
       resetArenaSelections();
 
       document.getElementById('match-end-modal').classList.add('hidden');
@@ -1043,9 +1252,123 @@
       document.getElementById('online-lobby-view').classList.remove('hidden');
     };
 
+    window.openGraveyardViewer = function (targetSide = 'mine') {
+      if (!roomState) return;
+      const oppRole = myRoleKey === 'host' ? 'guest' : 'host';
+      const side = targetSide === 'mine' ? roomState[myRoleKey] : roomState[oppRole];
+      if (!side) return;
+
+      const titleEl = document.getElementById('gy-modal-title');
+      const tabMine = document.getElementById('gy-tab-mine');
+      const tabOpp = document.getElementById('gy-tab-opp');
+      const gridEl = document.getElementById('gy-cards-grid');
+
+      titleEl.textContent = targetSide === 'mine'
+        ? `🪦 สุสานของคุณ (${side.graveyard.length} ใบ)`
+        : `🪦 สุสานคู่ต่อสู้ (${side.graveyard.length} ใบ)`;
+
+      tabMine.className = targetSide === 'mine'
+        ? 'px-3 py-1 rounded-lg bg-purple-600 text-white text-xs font-bold cursor-pointer'
+        : 'px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer';
+      tabOpp.className = targetSide === 'opp'
+        ? 'px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer'
+        : 'px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer';
+
+      if (!side.graveyard || side.graveyard.length === 0) {
+        gridEl.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-8">ยังไม่มีการ์ดในสุสานนี้</div>';
+      } else {
+        gridEl.innerHTML = [...side.graveyard].reverse().map(c => `
+          <div onclick='openCardZoom(${JSON.stringify(c)})' class="bg-slate-950 border border-slate-800 hover:border-amber-400 rounded-xl p-2 flex flex-col gap-1 cursor-pointer transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="px-1.5 py-0.2 rounded bg-blue-950 text-blue-200 font-bold">C${c.cost}</span>
+              <span class="text-amber-300 font-bold">${c.num}</span>
+            </div>
+            <img src="${resolveCardArtUrl(c.num)}" onerror="onCardArtError(this, '${c.num}')" class="w-full h-16 object-cover rounded-lg border border-slate-800" />
+            <div class="text-xs font-extrabold text-white truncate">${c.name}</div>
+            <div class="text-[10px] text-slate-400 truncate">${c.skillTitle} ${c.skillDesc}</div>
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('graveyard-viewer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeGraveyardViewer = function () {
+      const modal = document.getElementById('graveyard-viewer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.requestRematchInRoom = async function () {
+      if (!roomState || roomState.status !== 'finished') return;
+      if (arenaMode === 'solo') {
+        document.getElementById('match-end-modal').classList.add('hidden');
+        document.getElementById('match-end-modal').classList.remove('flex');
+        startSoloAiMatch();
+        return;
+      }
+
+      const next = JSON.parse(JSON.stringify(roomState));
+      if (!next.rematchVotes) next.rematchVotes = { host: false, guest: false };
+      next.rematchVotes[myRoleKey] = true;
+
+      const myLabel = myRoleKey === 'host' ? 'Host' : 'Guest';
+      appendRoomLog(next, `🔄 ${myLabel} กดขอแก้มืออีกครั้ง (Rematch)!`, 'text-emerald-300 font-bold');
+
+      if (next.rematchVotes.host && next.rematchVotes.guest) {
+        const hostDeck = next.host?.deckChoice || 'set1';
+        const guestDeck = next.guest?.deckChoice || 'set4';
+        const hostUid = next.host?.uid;
+        const guestUid = next.guest?.uid;
+
+        next.status = 'mulligan';
+        next.turnNumber = 1;
+        next.activeTurnRole = 'host';
+        next.pendingAttack = null;
+        next.winnerRole = null;
+        next.winReason = '';
+        next.rematchVotes = { host: false, guest: false };
+        next.host = createEmptySideState(hostDeck, hostUid, 'Host');
+        next.guest = createEmptySideState(guestDeck, guestUid, 'Guest');
+        next.logs = [{ text: '⚔️ ทั้งสองฝ่ายตอบรับแก้มือ! เริ่มแมตช์ใหม่ — เลือกเปลี่ยนไพ่เริ่มต้น (Mulligan)', color: 'text-amber-300 font-extrabold' }];
+
+        myMulliganPicks = [];
+        resetArenaSelections();
+        showToast('⚔️ เริ่มแมตช์แก้มือใหม่แล้ว!');
+      } else {
+        showToast('⏳ ส่งคำขอแก้มือแล้ว กำลังรออีกฝ่ายกดยืนยัน...');
+      }
+      await commitRoomUpdate(next);
+    };
+
     // =========================================================================
     // 7. กลไกเกมการเล่น (Sync ทั้ง 1v1 ออนไลน์ และ Solo AI)
     // =========================================================================
+    function resetArenaSelections() {
+      selectedHandIdx = null;
+      selectedMyLaneIdx = null;
+      shiftLaneMode = false;
+    }
+
+    function checkStateVictory(state) {
+      if (!state || state.status === 'finished') return;
+      if (state.guest && state.guest.hp <= 0) {
+        state.guest.hp = 0;
+        state.status = 'finished';
+        state.winnerRole = 'host';
+        state.winReason = 'พลังชีวิตของฝ่ายที่ 2 (Guest / AI) เหลือ 0 แล้ว!';
+        appendRoomLog(state, `🏆 จบเกม! ${state.winReason}`, 'text-emerald-300 font-extrabold');
+      } else if (state.host && state.host.hp <= 0) {
+        state.host.hp = 0;
+        state.status = 'finished';
+        state.winnerRole = 'guest';
+        state.winReason = 'พลังชีวิตของฝ่ายที่ 1 (Host) เหลือ 0 แล้ว!';
+        appendRoomLog(state, `🏆 จบเกม! ${state.winReason}`, 'text-rose-300 font-extrabold');
+      }
+    }
+
     async function commitRoomUpdate(nextState) {
       nextState.logs = (nextState.logs || []).slice(0, 45);
       nextState.updatedAt = Date.now();
@@ -1081,12 +1404,16 @@
         hasEvasive: txt.includes('ล่องลอย'),
         hasLifesteal: txt.includes('ดูดเลือด'),
         hasPierce: txt.includes('ทะลวง'),
+        hasDamageShield: false,
+        damageReduction: 0,
         frozenTurns: 0
       };
     }
 
     function beginTurnInState(state, roleKey, isVeryFirstTurn = false) {
       const side = state[roleKey];
+      const oppRole = roleKey === 'host' ? 'guest' : 'host';
+      const opp = state[oppRole];
       const label = roleKey === 'host' ? 'ฝ่ายที่ 1 (Host)' : (arenaMode === 'solo' ? 'AI' : 'ฝ่ายที่ 2 (Guest)');
       side.shiftedThisTurn = false;
 
@@ -1120,6 +1447,20 @@
       }
 
       for (let i = 0; i < 5; i++) {
+        // #063 รัตนโกสินทร์สูญสิ้น: ต้นเทิร์นมอบ +1/+1 ให้วิญญาณฝ่ายเราในเลนและข้างเคียง
+        if (side.locations[i]?.num === '#063') {
+          let buffed = 0;
+          [i - 1, i, i + 1].forEach(idx => {
+            if (idx >= 0 && idx < 5 && side.lanes[idx]) {
+              side.lanes[idx].currentAtk += 1;
+              side.lanes[idx].currentHp += 1;
+              side.lanes[idx].maxHp += 1;
+              buffed++;
+            }
+          });
+          if (buffed > 0) appendRoomLog(state, `🏛️ [${label}] รัตนโกสินทร์สูญสิ้น เสริมพลัง +1/+1 ให้วิญญาณ ${buffed} ตน!`, 'text-amber-300');
+        }
+
         const u = side.lanes[i];
         if (u) {
           u.summonedThisTurn = false;
@@ -1129,6 +1470,57 @@
           } else {
             u.canAttack = true;
           }
+          // สกิลเริ่มเทิร์น: #007 ผีเสื้อสมุทรเจ้าสมุทร ยิงคลื่นยักษ์ 1 ดาเมจใส่ศัตรูในเลนและข้างเคียง
+          if (u.num === '#007') {
+            [i - 1, i, i + 1].forEach(idx => {
+              if (idx >= 0 && idx < 5 && opp.lanes[idx]) {
+                opp.lanes[idx].currentHp -= 1;
+                if (opp.lanes[idx].currentHp <= 0) {
+                  opp.graveyard.push(opp.lanes[idx]);
+                  opp.lanes[idx] = null;
+                }
+              }
+            });
+            appendRoomLog(state, `🌊 [${label}] ผีเสื้อสมุทร ซัดคลื่นยักษ์สร้างความเสียหาย 1 หน่วยรอบเลน ${i + 1}!`, 'text-cyan-300');
+          }
+        }
+      }
+      checkStateVictory(state);
+    }
+
+    function applyEndOfTurnEffects(state, roleKey) {
+      const side = state[roleKey];
+      const label = roleKey === 'host' ? 'Host' : (arenaMode === 'solo' ? 'AI' : 'Guest');
+      for (let i = 0; i < 5; i++) {
+        const loc = side.locations[i];
+        const unit = side.lanes[i];
+        // #015 ต้นโพธิ์พันปี: จบเทิร์นฟื้นฟู HP +1 ให้วิญญาณฝ่ายเราทุกใบ
+        if (loc?.num === '#015') {
+          let healed = false;
+          for (let j = 0; j < 5; j++) {
+            if (side.lanes[j] && side.lanes[j].currentHp < side.lanes[j].maxHp) {
+              side.lanes[j].currentHp += 1;
+              healed = true;
+            }
+          }
+          if (healed) appendRoomLog(state, `🌳 [${label}] ต้นโพธิ์พันปี แผ่ร่มเงาฟื้นฟู HP +1 ทั้งกระดาน`, 'text-emerald-300');
+        }
+        // #030 ศาลเพียงตาหัก: จบเทิร์นมอบ +1/+1 ให้วิญญาณในเลนนี้
+        if (loc?.num === '#030' && unit) {
+          unit.currentAtk += 1;
+          unit.currentHp += 1;
+          unit.maxHp += 1;
+          appendRoomLog(state, `⛩️ [${label}] ศาลเพียงตาหัก เสริมพลัง ${unit.name} +1/+1`, 'text-amber-300');
+        }
+        // #057 ปราสาทแดร็กคูล่า: จบเทิร์นฟื้นฟู HP +2 ให้วิญญาณในเลนนี้
+        if (loc?.num === '#057' && unit) {
+          unit.currentHp = Math.min(unit.maxHp, unit.currentHp + 2);
+          appendRoomLog(state, `🏰 [${label}] ปราสาทแดร็กคูล่า ฟื้นฟู ${unit.name} +2 HP`, 'text-rose-300');
+        }
+        // #070 ทางสามแพร่งอาถรรพ์: จบเทิร์นจั่วการ์ด 1 ใบหากมีวิญญาณยืนอยู่ในเลนนี้
+        if (loc?.num === '#070' && unit && side.mainDeck.length > 0 && side.hand.length < 7) {
+          side.hand.push(side.mainDeck.pop());
+          appendRoomLog(state, `👻 [${label}] ทางสามแพร่งอาถรรพ์ นำพาวิญญาณจั่วการ์ด +1 ใบ`, 'text-cyan-300');
         }
       }
     }
@@ -1196,12 +1588,44 @@
         if (side.locations[laneIdx]?.num === '#044') { unit.currentAtk += 1; unit.currentHp += 1; unit.maxHp += 1; }
         if (side.locations[laneIdx]?.num === '#057') unit.hasLifesteal = true;
 
+        // #019 นางตะเคียนเฮี้ยน: หากมีสถานที่บนสนาม ได้รับ ตั้งรับ และ +1 ATK ต่อสถานที่
+        if (unit.num === '#019') {
+          const locCount = side.locations.filter(Boolean).length;
+          if (locCount > 0) {
+            unit.hasGuard = true;
+            unit.currentAtk += locCount;
+          }
+        }
+        // #031 คัปปะลุ่มน้ำ: หากอยู่ในเลนเดียวกับสถานที่ ได้รับ +2 ATK
+        if (unit.num === '#031' && side.locations[laneIdx]) {
+          unit.currentAtk += 2;
+        }
+        // #047 กูลสุสานแห่งปราก: หากมีในสุสาน >= 2 ใบ ได้รับ +1/+1
+        if (unit.num === '#047' && side.graveyard.length >= 2) {
+          unit.currentAtk += 1;
+          unit.currentHp += 1;
+          unit.maxHp += 1;
+        }
+        // #051 มนุษย์หมาป่าแห่งคาร์เพเทียน: หาก HP < 15 หรือมีสถานที่ ได้รับ +3 ATK และ พุ่งโจมตี
+        if (unit.num === '#051' && (side.hp < 15 || side.locations.some(Boolean))) {
+          unit.currentAtk += 3;
+          unit.canAttack = true;
+        }
+        // #060 อสูรรับใช้ฝูงหมาป่า: ได้รับ +1 ATK ต่อวิญญาณใบอื่นฝ่ายเรา
+        if (unit.num === '#060') {
+          const otherAllies = side.lanes.filter(Boolean).length;
+          if (otherAllies > 0) unit.currentAtk += otherAllies;
+        }
+
         side.lanes[laneIdx] = unit;
         appendRoomLog(state, `🔮 [${label}] อัญเชิญ ${unit.name} (${unit.currentAtk}/${unit.currentHp}) ลงเลน ${laneIdx + 1}`, 'text-purple-200');
 
         if (unit.num === '#005') {
           const t = opp.lanes[laneIdx] || opp.lanes.find(Boolean);
-          if (t) t.currentAtk = Math.max(0, t.currentAtk - 2);
+          if (t) {
+            t.currentAtk = Math.max(0, t.currentAtk - 2);
+            appendRoomLog(state, `💧 [${label}] ผีพรายสายน้ำ ฉุดรั้งลด ATK ${t.name} -2`, 'text-cyan-300');
+          }
         } else if (unit.num === '#008') {
           for (let i = 0; i < 5; i++) {
             if (opp.lanes[i] && opp.lanes[i].currentHp <= 3) {
@@ -1210,28 +1634,109 @@
             }
           }
           appendRoomLog(state, `⚖️ [${label}] พญายมราช พิพากษาทำลายวิญญาณ HP ≤ 3 ทั้งกระดาน!`, 'text-rose-300 font-bold');
+        } else if (unit.num === '#021') {
+          // ผีตายโหงคืนชีพ: นำวิญญาณค่าร่าย <= 2 จากสุสานขึ้นมือ 1 ใบ
+          const revIdx = side.graveyard.findIndex(g => g.theme === 'spirit' && g.cost <= 2);
+          if (revIdx !== -1 && side.hand.length < 7) {
+            const [revCard] = side.graveyard.splice(revIdx, 1);
+            side.hand.push({ ...revCard });
+            appendRoomLog(state, `🧟 [${label}] ผีตายโหงคืนชีพ ดึง ${revCard.name} จากสุสานขึ้นมือ!`, 'text-emerald-300');
+          }
         } else if (unit.num === '#022') {
           const t = opp.lanes[laneIdx] || opp.lanes.find(Boolean);
           if (t) {
             t.currentHp -= 3;
+            appendRoomLog(state, `⛓️ [${label}] ทูตนรกยมบาล ตัดบัญชีลด HP ${t.name} -3`, 'text-rose-300');
             if (t.currentHp <= 0) { const idx = opp.lanes.indexOf(t); opp.graveyard.push(t); opp.lanes[idx] = null; }
           }
         } else if (unit.num === '#023') {
-          if (side.mainDeck.length > 0 && side.hand.length < 7) side.hand.push(side.mainDeck.pop());
+          if (side.mainDeck.length > 0 && side.hand.length < 7) {
+            side.hand.push(side.mainDeck.pop());
+            appendRoomLog(state, `🃏 [${label}] พรายกระซิบราตรี จั่วการ์ด 1 ใบ`, 'text-sky-300');
+          }
+        } else if (unit.num === '#032') {
+          // สาวปากฉีก: หากศัตรูในเลนตรงข้ามมี ATK >= 4 ให้สลับ ATK/HP
+          const t = opp.lanes[laneIdx];
+          if (t && t.currentAtk >= 4) {
+            const tmp = t.currentAtk;
+            t.currentAtk = t.currentHp;
+            t.currentHp = tmp;
+            t.maxHp = Math.max(t.maxHp, tmp);
+            appendRoomLog(state, `✂️ [${label}] สาวปากฉีก สลับค่า ATK/HP ของ ${t.name} เป็น ${t.currentAtk}/${t.currentHp}!`, 'text-rose-300 font-bold');
+          }
         } else if (unit.num === '#037' || unit.num === '#053') {
           [laneIdx - 1, laneIdx, laneIdx + 1].forEach(i => {
             if (i >= 0 && i < 5 && opp.lanes[i]) { opp.lanes[i].frozenTurns = 1; opp.lanes[i].canAttack = false; }
           });
+          appendRoomLog(state, `❄️ [${label}] ${unit.name} ตรึงร่าง/แช่แข็งศัตรูรอบเลน ${laneIdx + 1}!`, 'text-sky-300');
+        } else if (unit.num === '#039') {
+          // จักรพรรดิปีศาจชูเท็นโดจิ: อัญเชิญวิญญาณค่าร่าย <= 3 จากสุสานลงเลนว่างสูงสุด 2 ใบ + พุ่งโจมตี
+          let summonedCount = 0;
+          while (summonedCount < 2) {
+            const emptySlot = side.lanes.findIndex(u => u === null);
+            const gyIdx = side.graveyard.findIndex(g => g.theme === 'spirit' && g.cost <= 3);
+            if (emptySlot === -1 || gyIdx === -1) break;
+            const [yokaiCard] = side.graveyard.splice(gyIdx, 1);
+            const yokaiUnit = buildUnitInstance(yokaiCard);
+            yokaiUnit.canAttack = true;
+            side.lanes[emptySlot] = yokaiUnit;
+            summonedCount++;
+          }
+          if (summonedCount > 0) {
+            appendRoomLog(state, `👹 [${label}] ชูเท็นโดจิ ปลุกขบวนร้อยอสูรจากสุสาน ${summonedCount} ตนลงสนาม!`, 'text-amber-300 font-bold');
+          }
+        } else if (unit.num === '#043') {
+          // จิ้งจอกเก้าหางทามาโมะ: ยิง 2 ดาเมจใส่ศัตรู 2 ตน
+          let hits = 0;
+          for (let i = 0; i < 5 && hits < 2; i++) {
+            if (opp.lanes[i]) {
+              opp.lanes[i].currentHp -= 2;
+              hits++;
+              if (opp.lanes[i].currentHp <= 0) { opp.graveyard.push(opp.lanes[i]); opp.lanes[i] = null; }
+            }
+          }
+          if (hits > 0) appendRoomLog(state, `🦊 [${label}] จิ้งจอกเก้าหาง ยิงเพลิงจิ้งจอกใส่ศัตรู ${hits} เป้าหมาย!`, 'text-amber-300');
+        } else if (unit.num === '#048') {
+          // รูซัลก้าพรายบึงมรณะ: ลด ATK ศัตรูในเลนตรงข้ามและติดกัน -2
+          [laneIdx - 1, laneIdx, laneIdx + 1].forEach(i => {
+            if (i >= 0 && i < 5 && opp.lanes[i]) opp.lanes[i].currentAtk = Math.max(0, opp.lanes[i].currentAtk - 2);
+          });
+          appendRoomLog(state, `🌊 [${label}] รูซัลก้า ขับขานบทเพลงลด ATK ศัตรูรอบเลน ${laneIdx + 1} -2`, 'text-cyan-300');
         } else if (unit.num === '#054') {
           const empty = side.lanes.findIndex(u => u === null);
           const bat = CARDS_64.find(c => c.num === '#046');
-          if (empty !== -1 && bat) side.lanes[empty] = buildUnitInstance(bat);
+          if (empty !== -1 && bat) {
+            side.lanes[empty] = buildUnitInstance(bat);
+            appendRoomLog(state, `🦇 [${label}] เจ้าสาวแวมไพร์ อัญเชิญค้างคาวดูดเลือดลงเลน ${empty + 1}`, 'text-purple-300');
+          }
         } else if (unit.num === '#055') {
           let killed = 0;
           for (let i = 0; i < 5; i++) {
             if (opp.lanes[i] && opp.lanes[i].currentAtk <= 4) { opp.graveyard.push(opp.lanes[i]); opp.lanes[i] = null; killed++; }
           }
-          if (killed > 0) { unit.currentAtk += killed; unit.currentHp += killed; unit.maxHp += killed; }
+          if (killed > 0) {
+            unit.currentAtk += killed;
+            unit.currentHp += killed;
+            unit.maxHp += killed;
+            appendRoomLog(state, `🧛 [${label}] เคานต์แดร็กคูล่า สูบวิญญาณ ${killed} ตนและรับ +${killed}/+${killed}!`, 'text-rose-300 font-bold');
+          }
+        } else if (unit.num === '#061') {
+          // #061 โจรสุสาน: เลือกการ์ดในสุสานคู่ต่อสู้ 1 ใบนำกลับเข้ากองคู่ต่อสู้
+          if (opp.graveyard.length > 0) {
+            const stolen = opp.graveyard.pop();
+            opp.mainDeck.splice(Math.floor(Math.random() * (opp.mainDeck.length + 1)), 0, stolen);
+            appendRoomLog(state, `⛏️ [${label}] โจรสุสาน ขุดสุสานส่ง "${stolen.name}" กลับเข้ากองคู่ต่อสู้!`, 'text-amber-300');
+          }
+        } else if (unit.num === '#064') {
+          // #064 ยักษ์ทวารบาล: มอบเกราะป้องกันดาเมจครั้งแรกให้วิญญาณฝ่ายเราในเลนติดกัน
+          let shielded = 0;
+          [laneIdx - 1, laneIdx + 1].forEach(adj => {
+            if (adj >= 0 && adj < 5 && side.lanes[adj]) {
+              side.lanes[adj].hasDamageShield = true;
+              shielded++;
+            }
+          });
+          if (shielded > 0) appendRoomLog(state, `🗿 [${label}] ยักษ์ทวารบาล กางกำแพงศิลามอบเกราะให้เลนติดกัน ${shielded} ตน!`, 'text-amber-300');
         }
         return true;
       }
@@ -1254,6 +1759,7 @@
         ally.currentHp = Math.max(1, ally.currentHp + card.hp);
         ally.maxHp = Math.max(1, ally.maxHp + card.hp);
         if (card.num === '#013') ally.hasGuard = true;
+        if (card.num === '#069') ally.damageReduction = (ally.damageReduction || 0) + 1;
         appendRoomLog(state, `🧿 [${label}] สวม "${card.name}" ให้ ${ally.name}`, 'text-emerald-300');
         return true;
       }
@@ -1265,8 +1771,31 @@
 
         if (card.num === '#010') {
           const ally = side.lanes[laneIdx];
-          if (ally) ally.currentHp = Math.min(ally.maxHp, ally.currentHp + 3);
-          else side.hp = Math.min(side.maxHp, side.hp + 3);
+          if (ally) {
+            ally.currentHp = Math.min(ally.maxHp, ally.currentHp + 3);
+            ally.frozenTurns = 0;
+          } else {
+            side.hp = Math.min(side.maxHp, side.hp + 3);
+          }
+        } else if (card.num === '#011' || card.num === '#059') {
+          // อาคมเรียกวิญญาณ (#011 ค่าร่าย <=2) / พิธีกรรมปลุกชีพ (#059 ค่าร่าย <=4): ชุบชีวิตวิญญาณจากสุสานลงเลนว่าง!
+          const maxCost = card.num === '#011' ? 2 : 4;
+          const emptySlot = side.lanes[laneIdx] === null ? laneIdx : side.lanes.findIndex(u => u === null);
+          const gyIdx = side.graveyard.findIndex(g => g.theme === 'spirit' && g.cost <= maxCost);
+          if (emptySlot !== -1 && gyIdx !== -1) {
+            const [revCard] = side.graveyard.splice(gyIdx, 1);
+            const revUnit = buildUnitInstance(revCard);
+            if (card.num === '#059') revUnit.canAttack = true;
+            side.lanes[emptySlot] = revUnit;
+            appendRoomLog(state, `🕯️ [${label}] ร่าย "${card.name}" ชุบชีวิต ${revUnit.name} จากสุสานลงเลน ${emptySlot + 1}!`, 'text-emerald-300 font-bold');
+            return true;
+          } else {
+            const target = opp.lanes[laneIdx] || opp.lanes.find(Boolean);
+            if (target) {
+              target.currentHp -= 3;
+              if (target.currentHp <= 0) { const idx = opp.lanes.indexOf(target); opp.graveyard.push(target); opp.lanes[idx] = null; }
+            }
+          }
         } else if (card.num === '#027') {
           for (let i = 0; i < 5; i++) {
             if (opp.lanes[i]) {
@@ -1277,6 +1806,48 @@
         } else if (card.num === '#041') {
           for (let i = 0; i < 5; i++) if (side.lanes[i]) side.lanes[i].currentAtk += 2;
           if (side.mainDeck.length > 0 && side.hand.length < 7) side.hand.push(side.mainDeck.pop());
+        } else if (card.num === '#056') {
+          // อาคมหมอกมรณะแห่งคาร์เพเทียน: ดาเมจ 2 หน่วยในเลนและข้างเคียง + ฟื้นฟูผู้เล่น
+          let hits = 0;
+          [laneIdx - 1, laneIdx, laneIdx + 1].forEach(i => {
+            if (i >= 0 && i < 5 && opp.lanes[i]) {
+              opp.lanes[i].currentHp -= 2;
+              hits++;
+              if (opp.lanes[i].currentHp <= 0) { opp.graveyard.push(opp.lanes[i]); opp.lanes[i] = null; }
+            }
+          });
+          if (hits > 0) side.hp = Math.min(side.maxHp, side.hp + hits);
+        } else if (card.num === '#062') {
+          // #062 พิธีกรรมเพลิงชำระ: ทำลายยูนิตหรือสถานที่ฝั่งตรงข้าม 1 ใบ และฝั่งเรา 1 ใบ
+          if (opp.lanes[laneIdx]) { opp.graveyard.push(opp.lanes[laneIdx]); opp.lanes[laneIdx] = null; }
+          else if (opp.locations[laneIdx]) { opp.graveyard.push(opp.locations[laneIdx]); opp.locations[laneIdx] = null; }
+          else {
+            const oIdx = opp.lanes.findIndex(Boolean);
+            if (oIdx !== -1) { opp.graveyard.push(opp.lanes[oIdx]); opp.lanes[oIdx] = null; }
+          }
+          const myIdx = side.lanes[laneIdx] ? laneIdx : side.lanes.findIndex(Boolean);
+          if (myIdx !== -1) { side.graveyard.push(side.lanes[myIdx]); side.lanes[myIdx] = null; }
+          else if (side.locations[laneIdx]) { side.graveyard.push(side.locations[laneIdx]); side.locations[laneIdx] = null; }
+          appendRoomLog(state, `🔥 [${label}] พิธีกรรมเพลิงชำระ เผาทำลายเป้าหมายทั้งสองฝั่ง!`, 'text-amber-300 font-bold');
+        } else if (card.num === '#067') {
+          // #067 เพลิงธรณีถล่มอาณาเขต: ทำลายสถานที่ทุกใบในเลน + ยิง 2 ดาเมจใส่ศัตรูในเลนนั้น
+          if (opp.locations[laneIdx]) { opp.graveyard.push(opp.locations[laneIdx]); opp.locations[laneIdx] = null; }
+          if (side.locations[laneIdx]) { side.graveyard.push(side.locations[laneIdx]); side.locations[laneIdx] = null; }
+          if (opp.lanes[laneIdx]) {
+            opp.lanes[laneIdx].currentHp -= 2;
+            if (opp.lanes[laneIdx].currentHp <= 0) { opp.graveyard.push(opp.lanes[laneIdx]); opp.lanes[laneIdx] = null; }
+          }
+          appendRoomLog(state, `🌋 [${label}] เพลิงธรณีถล่มอาณาเขต ทำลายสถานที่เลน ${laneIdx + 1} และยิง 2 ดาเมจ!`, 'text-rose-300 font-bold');
+        } else if (card.num === '#068') {
+          // #068 คัมภีร์เปิดเนตรวิญญาณ: จั่ว 2 ใบ และทิ้งการ์ด 1 ใบลงสุสาน
+          for (let d = 0; d < 2; d++) {
+            if (side.mainDeck.length > 0 && side.hand.length < 8) side.hand.push(side.mainDeck.pop());
+          }
+          if (side.hand.length > 0) {
+            const discarded = side.hand.pop();
+            side.graveyard.push(discarded);
+            appendRoomLog(state, `📖 [${label}] คัมภีร์เปิดเนตรวิญญาณ จั่ว 2 ใบและส่ง "${discarded.name}" ลงสุสาน`, 'text-sky-300');
+          }
         } else {
           const target = opp.lanes[laneIdx] || opp.lanes.find(Boolean);
           if (target) {
@@ -1299,18 +1870,59 @@
       const defRole = atkRole === 'host' ? 'guest' : 'host';
       const opp = state[defRole];
       const attacker = side.lanes[atkLane];
-      if (!attacker || !attacker.canAttack || state.status !== 'playing') return false;
+      if (!attacker || !attacker.canAttack || (state.status !== 'playing' && state.status !== 'counter')) return false;
 
       const label = atkRole === 'host' ? 'Host' : (arenaMode === 'solo' ? 'AI' : 'Guest');
       const defender = opp.lanes[defLane];
 
+      // กฎบังคับเป้า (Guard): หากเลนตรงข้ามมีวิญญาณที่มี "ตั้งรับ" ขวางอยู่ ห้ามตีข้ามไปเลนข้างเคียง
+      const directGuard = opp.lanes[atkLane]?.hasGuard;
+      if (directGuard && defLane !== atkLane) return false;
+
       if (!defender && attacker.summonedThisTurn) return false;
+      if (defender && defender.hasEvasive && attacker.currentAtk < 3) return false;
+
+      // ตรวจสอบว่าฝ่ายตั้งรับมีอาคมสวนกลับ + มานาเพียงพอหรือไม่ (เปิดหน้าต่างขัดจังหวะ)
+      if (state.status === 'playing' && !state.pendingAttack) {
+        const eligibleCounters = getEligibleCounterCards(opp);
+        if (eligibleCounters.length > 0 && !(arenaMode === 'solo' && defRole === 'guest')) {
+          state.status = 'counter';
+          state.pendingAttack = {
+            atkRole,
+            defRole,
+            atkLane,
+            defLane,
+            attackerName: attacker.name,
+            attackerAtk: attacker.currentAtk,
+            defenderName: defender ? defender.name : 'พลังชีวิตผู้เล่นโดยตรง',
+            createdAt: Date.now()
+          };
+          appendRoomLog(state, `⚡ [${label}] ${attacker.name} ประกาศโจมตีใส่ ${state.pendingAttack.defenderName}! รอฝ่ายตั้งรับตัดสินใจโต้กลับ...`, 'text-rose-300 font-bold');
+          return true;
+        }
+      }
 
       if (defender) {
         if (defender.hasEvasive && attacker.currentAtk < 3) return false;
         attacker.canAttack = false;
-        const dmgDef = attacker.currentAtk;
-        const dmgAtk = defender.currentAtk;
+        // #004 ผีแม่นาคเรือนไทย: ลด ATK ผู้โจมตี -1 เมื่อรับการโจมตี
+        const atkPenalty = defender.num === '#004' ? 1 : 0;
+        let dmgDef = Math.max(0, attacker.currentAtk - atkPenalty);
+        if (defender.hasDamageShield && dmgDef > 0) {
+          defender.hasDamageShield = false;
+          dmgDef = 0;
+          appendRoomLog(state, `🛡️ เกราะกำแพงศิลาของ ${defender.name} ป้องกันความเสียหายไว้ได้ทั้งหมด!`, 'text-sky-300');
+        } else if (defender.damageReduction && dmgDef > 0) {
+          dmgDef = Math.max(1, dmgDef - defender.damageReduction);
+        }
+
+        let dmgAtk = defender.currentAtk;
+        if (attacker.hasDamageShield && dmgAtk > 0) {
+          attacker.hasDamageShield = false;
+          dmgAtk = 0;
+        } else if (attacker.damageReduction && dmgAtk > 0) {
+          dmgAtk = Math.max(1, dmgAtk - attacker.damageReduction);
+        }
         const overflow = Math.max(0, dmgDef - defender.currentHp);
 
         defender.currentHp -= dmgDef;
@@ -1320,48 +1932,153 @@
 
         appendRoomLog(state, `⚔️ [${label}] ${attacker.name} โจมตี ${defender.name} (เลน ${defLane + 1})`, 'text-amber-200');
 
-        if (defender.currentHp <= 0) { opp.graveyard.push(defender); opp.lanes[defLane] = null; }
-        if (attacker.currentHp <= 0) { side.graveyard.push(attacker); side.lanes[atkLane] = null; }
+        if (defender.currentHp <= 0) {
+          opp.graveyard.push(defender);
+          opp.lanes[defLane] = null;
+          // #002 ผีปอบสายหิว: เมื่อทำลายวิญญาณศัตรูได้ ฟื้นฟู HP +2
+          if (attacker.num === '#002' && attacker.currentHp > 0) {
+            attacker.currentHp = Math.min(attacker.maxHp + 2, attacker.currentHp + 2);
+            appendRoomLog(state, `🩸 [${label}] ผีปอบสายหิว กลืนกินวิญญาณฟื้นฟู HP +2!`, 'text-emerald-300');
+          }
+          // #049 ดูลาฮานอัศวินไร้หัว: เมื่อทำลายศัตรูได้ ยิง 2 ดาเมจใส่ศัตรูเลนติดกัน
+          if (attacker.num === '#049') {
+            [defLane - 1, defLane + 1].forEach(adj => {
+              if (adj >= 0 && adj < 5 && opp.lanes[adj]) {
+                opp.lanes[adj].currentHp -= 2;
+                if (opp.lanes[adj].currentHp <= 0) { opp.graveyard.push(opp.lanes[adj]); opp.lanes[adj] = null; }
+              }
+            });
+            appendRoomLog(state, `🏇 [${label}] ดูลาฮาน ฟาดดาบกวาดศัตรูเลนติดกัน 2 ดาเมจ!`, 'text-rose-300');
+          }
+        }
+        if (attacker.currentHp <= 0) {
+          side.graveyard.push(attacker);
+          side.lanes[atkLane] = null;
+        } else if (attacker.num === '#052' && dmgAtk > 0) {
+          // #052 แฟรงเกนสไตน์: รับดาเมจแล้วรอดชีวิต ได้รับ +2 ATK ถาวร
+          attacker.currentAtk += 2;
+          appendRoomLog(state, `⚡ [${label}] แฟรงเกนสไตน์ รับสายฟ้ารอดชีวิต ได้รับ +2 ATK ถาวร!`, 'text-emerald-300');
+        }
       } else {
         attacker.canAttack = false;
-        const dmg = attacker.currentAtk + (attacker.num === '#025' ? 2 : 0);
-        opp.hp = Math.max(0, opp.hp - dmg);
-        if (attacker.hasLifesteal && dmg > 0) side.hp = Math.min(side.maxHp, side.hp + dmg);
-        appendRoomLog(state, `🔥 [${label}] ${attacker.name} โจมตีตรงเข้า HP ศัตรู ${dmg} หน่วย!`, 'text-rose-300 font-bold');
+        const bonusDirect = attacker.num === '#025' ? 2 : 0;
+        const totalDirect = attacker.currentAtk + bonusDirect;
+        opp.hp = Math.max(0, opp.hp - totalDirect);
+        if (attacker.hasLifesteal && totalDirect > 0) {
+          side.hp = Math.min(side.maxHp, side.hp + totalDirect);
+        }
+        appendRoomLog(state, `🔥 [${label}] ${attacker.name} โจมตีผู้เล่นโดยตรง ${totalDirect} ดาเมจ!`, 'text-rose-300 font-bold');
       }
 
       checkStateVictory(state);
       return true;
     }
 
-    function checkStateVictory(state) {
-      if (state.status === 'finished') return;
-      if (state.guest && state.guest.hp <= 0) {
-        state.guest.hp = 0;
-        state.status = 'finished';
-        state.winnerRole = 'host';
-        state.winReason = 'Host ลดพลังชีวิตคู่ต่อสู้เหลือ 0 สำเร็จ!';
-        appendRoomLog(state, `🏆 ${state.winReason}`, 'text-emerald-300 font-extrabold');
-      } else if (state.host && state.host.hp <= 0) {
-        state.host.hp = 0;
-        state.status = 'finished';
-        state.winnerRole = 'guest';
-        state.winReason = `${arenaMode === 'solo' ? 'AI' : 'Guest'} ลดพลังชีวิตคู่ต่อสู้เหลือ 0 สำเร็จ!`;
-        appendRoomLog(state, `🏆 ${state.winReason}`, 'text-rose-300 font-extrabold');
-      }
-    }
+    window.resolveCounterResponse = async function (handIdx) {
+      if (!roomState || roomState.status !== 'counter' || !roomState.pendingAttack) return;
+      if (roomState.pendingAttack.defRole !== myRoleKey) return;
 
-    window.resetArenaSelections = function () {
-      selectedHandIdx = null;
-      selectedMyLaneIdx = null;
-      shiftLaneMode = false;
-      if (roomState) renderArenaScreen();
+      if (counterIntervalId) {
+        clearInterval(counterIntervalId);
+        counterIntervalId = null;
+      }
+
+      const next = JSON.parse(JSON.stringify(roomState));
+      const pending = next.pendingAttack;
+      const defSide = next[pending.defRole];
+      const attackerSide = next[pending.atkRole];
+      const defLabel = pending.defRole === 'host' ? 'Host' : 'Guest';
+      const atkUnit = attackerSide.lanes[pending.atkLane];
+      let attackCanceled = false;
+
+      if (handIdx >= 0 && defSide.hand[handIdx]) {
+        const spell = defSide.hand[handIdx];
+        if (defSide.mana >= spell.cost && COUNTER_SPELL_NUMS.includes(spell.num)) {
+          defSide.mana -= spell.cost;
+          defSide.hand.splice(handIdx, 1);
+          defSide.graveyard.push(spell);
+
+          if (spell.num === '#010') {
+            const targetAlly = defSide.lanes[pending.defLane];
+            if (targetAlly) {
+              targetAlly.currentHp = Math.min(targetAlly.maxHp, targetAlly.currentHp + 3);
+            } else {
+              defSide.hp = Math.min(defSide.maxHp, defSide.hp + 3);
+            }
+            appendRoomLog(next, `💧 [${defLabel}] สวนกลับด้วย "น้ำมนต์ศักดิ์สิทธิ์" ฟื้นฟู HP +3!`, 'text-emerald-300 font-bold');
+          } else if (spell.num === '#065') {
+            // #065 ยันต์สะท้อนอาคมกลับคืน: ลดดาเมจเหลือ 0 และสะท้อน 2 ดาเมจกลับผู้โจมตี
+            attackCanceled = true;
+            if (atkUnit) {
+              atkUnit.canAttack = false;
+              atkUnit.currentHp -= 2;
+              if (atkUnit.currentHp <= 0) {
+                attackerSide.graveyard.push(atkUnit);
+                attackerSide.lanes[pending.atkLane] = null;
+              }
+            }
+            appendRoomLog(next, `🪞 [${defLabel}] สวนกลับด้วย "ยันต์สะท้อนอาคมกลับคืน" ยกเลิกดาเมจและสะท้อน 2 ดาเมจ!`, 'text-amber-300 font-bold');
+          } else if (spell.num === '#066') {
+            // #066 มนต์อัญเชิญหุ่นฟางรับแทน: เสกหุ่นฟาง 0/2 ตั้งรับลงเลนที่ถูกโจมตี
+            const dollUnit = {
+              num: '#066-T', setGroup: 'neutral', theme: 'spirit', cost: 0,
+              name: 'หุ่นฟางอาคมรับแทน', typeLabel: 'โทเคน: วิญญาณ • ตั้งรับ',
+              skillTitle: 'ตัวตายตัวแทน:', skillDesc: 'ตั้งรับ รับการโจมตีแทนผู้เป็นนาย',
+              flavor: '"หุ่นฟางผูกด้ายแดง"', atk: 0, hp: 2,
+              currentAtk: 0, currentHp: 2, maxHp: 2,
+              summonedThisTurn: true, canAttack: false, hasGuard: true,
+              hasEvasive: false, hasLifesteal: false, hasPierce: false,
+              hasDamageShield: false, damageReduction: 0, frozenTurns: 0
+            };
+            const targetSlot = !defSide.lanes[pending.defLane] ? pending.defLane : defSide.lanes.findIndex(u => u === null);
+            if (targetSlot !== -1) {
+              defSide.lanes[targetSlot] = dollUnit;
+              pending.defLane = targetSlot;
+            } else {
+              attackCanceled = true;
+            }
+            appendRoomLog(next, `🎎 [${defLabel}] สวนกลับด้วย "มนต์อัญเชิญหุ่นฟางรับแทน" เรียกหุ่นฟาง 0/2 ขวางเลนทันที!`, 'text-cyan-300 font-bold');
+          } else if (spell.num === '#026' || spell.num === '#040') {
+            if (atkUnit) {
+              atkUnit.canAttack = false;
+              atkUnit.frozenTurns = 1;
+            }
+            attackCanceled = true;
+            appendRoomLog(next, `⚡ [${defLabel}] สวนกลับด้วย "${spell.name}" สะกดผู้โจมตีให้หยุดชะงัก!`, 'text-sky-300 font-bold');
+          } else {
+            if (atkUnit) {
+              atkUnit.currentHp -= 3;
+              if (atkUnit.currentHp <= 0) {
+                attackerSide.graveyard.push(atkUnit);
+                attackerSide.lanes[pending.atkLane] = null;
+                attackCanceled = true;
+              }
+            }
+            appendRoomLog(next, `🧿 [${defLabel}] สวนกลับด้วย "${spell.name}" ยิง 3 ดาเมจใส่ผู้โจมตี!`, 'text-amber-300 font-bold');
+          }
+        }
+      } else {
+        appendRoomLog(next, `🛡️ [${defLabel}] เลือกไม่ใช้การ์ดโต้กลับ`, 'text-slate-400');
+      }
+
+      next.status = 'playing';
+      next.pendingAttack = null;
+
+      if (!attackCanceled && attackerSide.lanes[pending.atkLane]) {
+        applyAttackInState(next, pending.atkRole, pending.atkLane, pending.defLane);
+      }
+      checkStateVictory(next);
+      await commitRoomUpdate(next);
     };
 
     window.toggleShiftMode = function () {
       if (!roomState || roomState.status !== 'playing' || roomState.activeTurnRole !== myRoleKey) return;
       const me = roomState[myRoleKey];
-      if (selectedMyLaneIdx === null || me.shiftedThisTurn || me.mana < 1) return;
+      if (selectedMyLaneIdx === null || me.mana < 1) return;
+      const nearCrossroads = [selectedMyLaneIdx - 1, selectedMyLaneIdx, selectedMyLaneIdx + 1].some(
+        idx => idx >= 0 && idx < 5 && me.locations[idx]?.num === '#070'
+      );
+      if (me.shiftedThisTurn && !nearCrossroads) return;
       shiftLaneMode = !shiftLaneMode;
       renderArenaScreen();
     };
@@ -1412,11 +2129,17 @@
           showToast('⚠️ ย้ายได้เฉพาะเลนข้างเคียงที่ว่าง', true);
           return;
         }
-        me.mana -= 1;
-        me.shiftedThisTurn = true;
+        const freeCrossroads = me.locations[selectedMyLaneIdx]?.num === '#070' || me.locations[laneIdx]?.num === '#070';
+        const shiftCost = freeCrossroads ? 0 : 1;
+        if (me.mana < shiftCost) {
+          showToast('⚠️ มานาไม่พอสำหรับย้ายเลน', true);
+          return;
+        }
+        me.mana -= shiftCost;
+        if (!freeCrossroads) me.shiftedThisTurn = true;
         me.lanes[laneIdx] = me.lanes[selectedMyLaneIdx];
         me.lanes[selectedMyLaneIdx] = null;
-        appendRoomLog(next, `↔️ ย้าย ${me.lanes[laneIdx].name} จากเลน ${selectedMyLaneIdx + 1} ไปเลน ${laneIdx + 1}`, 'text-sky-300');
+        appendRoomLog(next, `↔️ ย้าย ${me.lanes[laneIdx].name} จากเลน ${selectedMyLaneIdx + 1} ไปเลน ${laneIdx + 1}${freeCrossroads ? ' (ฟรีจากทางสามแพร่ง!)' : ''}`, 'text-sky-300');
         shiftLaneMode = false;
         selectedMyLaneIdx = null;
         await commitRoomUpdate(next);
@@ -1483,6 +2206,7 @@
       const next = JSON.parse(JSON.stringify(roomState));
       const oppRole = myRoleKey === 'host' ? 'guest' : 'host';
 
+      applyEndOfTurnEffects(next, myRoleKey);
       appendRoomLog(next, `⏭️ ${myRoleKey === 'host' ? 'Host' : 'Guest'} จบเทิร์น`, 'text-slate-400');
 
       if (arenaMode === 'solo') {
@@ -1504,6 +2228,7 @@
           for (let i = 0; i < 5; i++) {
             if (next.guest.lanes[i]?.canAttack) applyAttackInState(next, 'guest', i, i);
           }
+          applyEndOfTurnEffects(next, 'guest');
         }
         if (next.status === 'playing') {
           next.turnNumber += 1;
@@ -1570,22 +2295,60 @@
       const turnBadge = document.getElementById('arena-turn-indicator');
       turnBadge.textContent = roomState.status === 'mulligan'
         ? '🔄 ช่วงเปลี่ยนไพ่เริ่มต้น'
-        : roomState.status === 'finished'
-          ? '🏁 จบเกม'
-          : `เทิร์นที่ ${roomState.turnNumber} • ${isMyTurn ? 'ตาของคุณ!' : 'ตาของคู่ต่อสู้'}`;
+        : roomState.status === 'counter'
+          ? '⚡ รอฝ่ายตั้งรับตัดสินใจโต้กลับ!'
+          : roomState.status === 'finished'
+            ? '🏁 จบเกม'
+            : `เทิร์นที่ ${roomState.turnNumber} • ${isMyTurn ? 'ตาของคุณ!' : 'ตาของคู่ต่อสู้'}`;
 
       document.getElementById('btn-end-turn').disabled = !isMyTurn;
 
+      // จัดการหน้าต่างขัดจังหวะ (Reactive Counter Modal)
+      const counterModal = document.getElementById('reactive-counter-modal');
+      if (roomState.status === 'counter' && roomState.pendingAttack && roomState.pendingAttack.defRole === myRoleKey) {
+        const pending = roomState.pendingAttack;
+        const eligible = getEligibleCounterCards(me);
+        document.getElementById('counter-attack-summary').innerHTML = `
+          ⚔️ <strong>${pending.attackerName}</strong> (ATK ${pending.attackerAtk}) กำลังโจมตีใส่ <strong class="text-amber-300">${pending.defenderName}</strong> (เลน ${pending.defLane + 1})!
+        `;
+        document.getElementById('counter-cards-list').innerHTML = eligible.map(({ card, idx }) => `
+          <button type="button" onclick="resolveCounterResponse(${idx})" class="flex flex-col text-left bg-slate-950 hover:bg-rose-950/70 border border-amber-400 rounded-xl p-2.5 cursor-pointer transition">
+            <div class="flex items-center justify-between text-xs font-extrabold text-amber-300">
+              <span>⚡ ${card.name}</span>
+              <span class="px-2 py-0.5 rounded-full bg-blue-950 text-blue-200 text-[10px]">Cost ${card.cost}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-1">${card.skillDesc}</div>
+          </button>
+        `).join('');
+
+        counterModal.classList.remove('hidden');
+        counterModal.classList.add('flex');
+
+        if (!counterIntervalId) {
+          counterExpiresAt = Date.now() + 12000;
+          counterIntervalId = setInterval(() => {
+            const leftSec = Math.max(0, Math.ceil((counterExpiresAt - Date.now()) / 1000));
+            const badge = document.getElementById('counter-timer-badge');
+            if (badge) badge.textContent = `⏳ เหลือ ${leftSec} วินาที`;
+            if (leftSec <= 0) {
+              resolveCounterResponse(-1);
+            }
+          }, 250);
+        }
+      } else {
+        if (counterIntervalId) {
+          clearInterval(counterIntervalId);
+          counterIntervalId = null;
+        }
+        counterModal.classList.add('hidden');
+        counterModal.classList.remove('flex');
+      }
+
       const mullBox = document.getElementById('arena-mulligan-box');
-      if (roomState.status === 'mulligan') {
+      if (roomState.status === 'mulligan' && !me.mulliganDone) {
         mullBox.classList.remove('hidden');
         mullBox.classList.add('flex');
-        document.getElementById('btn-confirm-mulligan').disabled = Boolean(me.mulliganDone);
-        if (me.mulliganDone) {
-          document.getElementById('btn-confirm-mulligan').textContent = '⏳ รอคู่ต่อสู้ยืนยันไพ่...';
-        } else {
-          document.getElementById('btn-confirm-mulligan').innerHTML = `🔄 ยืนยันเปลี่ยนไพ่ (<span id="mulligan-picked-num">${myMulliganPicks.length}</span> ใบ)`;
-        }
+        document.getElementById('mulligan-picked-num').textContent = myMulliganPicks.length;
       } else {
         mullBox.classList.add('hidden');
         mullBox.classList.remove('flex');
@@ -1599,10 +2362,13 @@
         hintEl.textContent = `เลือกบนมือ: ${me.hand[selectedHandIdx].name} (คลิกเลน 1–5 เพื่อใช้งาน)`;
       } else if (selectedMyLaneIdx !== null && me.lanes[selectedMyLaneIdx]) {
         const u = me.lanes[selectedMyLaneIdx];
+        const nearCrossroads = [selectedMyLaneIdx - 1, selectedMyLaneIdx, selectedMyLaneIdx + 1].some(
+          idx => idx >= 0 && idx < 5 && me.locations[idx]?.num === '#070'
+        );
         hintEl.textContent = shiftLaneMode ? `คลิกเลนข้างเคียงที่ว่างเพื่อย้าย ${u.name}` : `เลือก: ${u.name} (คลิกเลนตรงข้ามเพื่อโจมตี)`;
-        if (isMyTurn && !me.shiftedThisTurn && me.mana >= 1 && u.frozenTurns === 0) {
+        if (isMyTurn && (!me.shiftedThisTurn || nearCrossroads) && (me.mana >= 1 || nearCrossroads) && u.frozenTurns === 0) {
           shiftBtn.classList.remove('hidden');
-          shiftBtn.textContent = shiftLaneMode ? '❌ ยกเลิกย้ายเลน' : '↔️ ย้ายเลนข้างเคียง (1 มานา)';
+          shiftBtn.textContent = shiftLaneMode ? '❌ ยกเลิกย้ายเลน' : (nearCrossroads ? '↔️ ย้ายเลนข้างเคียง (ฟรี! ทางสามแพร่ง)' : '↔️ ย้ายเลนข้างเคียง (1 มานา)');
         }
       } else {
         hintEl.textContent = isMyTurn ? 'ตาของคุณ: ลงการ์ดหรือสั่งวิญญาณโจมตี' : 'รอคู่ต่อสู้เดินเกม...';
@@ -1613,9 +2379,80 @@
       oppRow.innerHTML = '';
       myRow.innerHTML = '';
 
+      const laneAnims = { my: [], opp: [] };
+      let detectedSfx = null;
+      if (prevVisualSnapshot && prevVisualSnapshot.roomCode === roomState.roomCode) {
+        if (roomState.status === 'counter' && prevVisualSnapshot.status !== 'counter') {
+          detectedSfx = 'counter';
+        } else if (roomState.status === 'finished' && prevVisualSnapshot.status !== 'finished') {
+          detectedSfx = 'victory';
+        }
+
+        if (me.hp < prevVisualSnapshot.myHp) {
+          detectedSfx = detectedSfx || 'attack';
+          const myHpBox = document.getElementById('my-hp-val')?.parentElement;
+          if (myHpBox) {
+            myHpBox.classList.remove('anim-hit-shake');
+            void myHpBox.offsetWidth;
+            myHpBox.classList.add('anim-hit-shake');
+          }
+        }
+        if (opp.hp < prevVisualSnapshot.oppHp) {
+          detectedSfx = detectedSfx || 'attack';
+          const oppHpBox = document.getElementById('opp-hp-val')?.parentElement;
+          if (oppHpBox) {
+            oppHpBox.classList.remove('anim-hit-shake');
+            void oppHpBox.offsetWidth;
+            oppHpBox.classList.add('anim-hit-shake');
+          }
+        }
+
+        for (let i = 0; i < 5; i++) {
+          const prevMy = prevVisualSnapshot.myLanes[i];
+          const curMy = me.lanes[i];
+          if (!prevMy && curMy) {
+            laneAnims.my[i] = 'anim-summon-pop';
+            detectedSfx = detectedSfx || 'summon';
+          } else if (prevMy && (!curMy || curMy.currentHp < prevMy.hp)) {
+            laneAnims.my[i] = 'anim-hit-shake';
+            detectedSfx = detectedSfx || 'attack';
+          }
+
+          const prevOpp = prevVisualSnapshot.oppLanes[i];
+          const curOpp = opp.lanes[i];
+          if (!prevOpp && curOpp) {
+            laneAnims.opp[i] = 'anim-summon-pop';
+            detectedSfx = detectedSfx || 'summon';
+          } else if (prevOpp && (!curOpp || curOpp.currentHp < prevOpp.hp)) {
+            laneAnims.opp[i] = 'anim-hit-shake';
+            detectedSfx = detectedSfx || 'attack';
+          }
+        }
+
+        if (!detectedSfx && (me.graveyard.length > prevVisualSnapshot.myGy || opp.graveyard.length > prevVisualSnapshot.oppGy)) {
+          detectedSfx = 'spell';
+        } else if (!detectedSfx && roomState.turnNumber !== prevVisualSnapshot.turnNumber) {
+          detectedSfx = 'turn';
+        }
+      }
+
+      if (detectedSfx) playGameSfx(detectedSfx);
+
+      prevVisualSnapshot = {
+        roomCode: roomState.roomCode,
+        status: roomState.status,
+        turnNumber: roomState.turnNumber,
+        myHp: me.hp,
+        oppHp: opp.hp,
+        myGy: me.graveyard.length,
+        oppGy: opp.graveyard.length,
+        myLanes: me.lanes.map(u => (u ? { num: u.num, hp: u.currentHp } : null)),
+        oppLanes: opp.lanes.map(u => (u ? { num: u.num, hp: u.currentHp } : null))
+      };
+
       for (let i = 0; i < 5; i++) {
-        oppRow.appendChild(buildLaneCardNode(opp.lanes[i], opp.locations[i], true, i, isMyTurn));
-        myRow.appendChild(buildLaneCardNode(me.lanes[i], me.locations[i], false, i, isMyTurn));
+        oppRow.appendChild(buildLaneCardNode(opp.lanes[i], opp.locations[i], true, i, isMyTurn, laneAnims.opp[i] || ''));
+        myRow.appendChild(buildLaneCardNode(me.lanes[i], me.locations[i], false, i, isMyTurn, laneAnims.my[i] || ''));
       }
 
       const handRow = document.getElementById('my-hand-row');
@@ -1660,19 +2497,43 @@
         document.getElementById('end-emoji').textContent = iWon ? '🏆' : '💀';
         document.getElementById('end-title').textContent = iWon ? 'ชัยชนะเป็นของคุณ!' : 'พ่ายแพ้ในการดวล';
         document.getElementById('end-desc').textContent = roomState.winReason || 'จบการแข่งขัน';
+
+        const votes = roomState.rematchVotes || { host: false, guest: false };
+        const myVoted = Boolean(votes[myRoleKey]);
+        const oppVoted = Boolean(votes[oppRole]);
+        const banner = document.getElementById('rematch-status-banner');
+        const rematchBtn = document.getElementById('btn-request-rematch');
+
+        if (arenaMode === 'online' && (myVoted || oppVoted)) {
+          banner.classList.remove('hidden');
+          banner.textContent = myVoted
+            ? '⏳ คุณกดขอแก้มือแล้ว — กำลังรอคู่ต่อสู้กดปุ่ม "ขอแก้มืออีกครั้ง"'
+            : '🔥 คู่ต่อสู้ท้าขอแก้มืออีกครั้ง! กดปุ่มสีเขียวด้านล่างเพื่อเริ่มเกมใหม่ทันที';
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        if (rematchBtn) {
+          rematchBtn.disabled = arenaMode === 'online' && myVoted;
+          rematchBtn.textContent = (arenaMode === 'online' && myVoted) ? '⏳ รออีกฝ่ายตอบรับ...' : '⚔️ ขอแก้มืออีกครั้ง (Rematch)';
+        }
+
         document.getElementById('match-end-modal').classList.remove('hidden');
         document.getElementById('match-end-modal').classList.add('flex');
+      } else {
+        document.getElementById('match-end-modal').classList.add('hidden');
+        document.getElementById('match-end-modal').classList.remove('flex');
       }
     }
 
-    function buildLaneCardNode(unit, locCard, isEnemy, laneIdx, isMyTurn) {
+    function buildLaneCardNode(unit, locCard, isEnemy, laneIdx, isMyTurn, extraAnimClass = '') {
       const box = document.createElement('div');
       box.onclick = () => (isEnemy ? clickOppLane(laneIdx) : clickMyLane(laneIdx));
 
       if (!unit) {
         const canPlace = !isEnemy && isMyTurn && selectedHandIdx !== null;
         const canDirect = isEnemy && isMyTurn && selectedMyLaneIdx !== null;
-        box.className = `min-h-[148px] rounded-xl border-2 border-dashed p-2 flex flex-col items-center justify-center text-center cursor-pointer transition select-none ${
+        box.className = `min-h-[148px] rounded-xl border-2 border-dashed p-2 flex flex-col items-center justify-center text-center cursor-pointer transition select-none ${extraAnimClass} ${
           canPlace ? 'border-amber-400 bg-amber-950/30 text-amber-200 animate-pulse' :
           canDirect ? 'border-rose-400 bg-rose-950/30 text-rose-200' : 'border-slate-800 bg-slate-900/50 hover:border-slate-600 text-slate-500'
         }`;
@@ -1687,7 +2548,7 @@
       const art = resolveCardArtUrl(unit.num);
       const isSel = !isEnemy && selectedMyLaneIdx === laneIdx;
       const ready = !isEnemy && isMyTurn && unit.canAttack;
-      box.className = `min-h-[148px] rounded-xl border-2 bg-slate-900 p-1.5 flex flex-col justify-between gap-1 cursor-pointer transition select-none ${
+      box.className = `min-h-[148px] rounded-xl border-2 bg-slate-900 p-1.5 flex flex-col justify-between gap-1 cursor-pointer transition select-none ${extraAnimClass} ${
         isSel ? 'border-amber-400 ring-2 ring-amber-400 -translate-y-1' :
         ready ? 'border-emerald-400 ready-glow' :
         isEnemy ? 'border-rose-500/60 hover:border-rose-400' : 'border-purple-500/50'
@@ -1877,7 +2738,7 @@
     window.clearCustomDeck = clearCustomDeck;
 
     // เริ่มต้นระบบทั้งหมดทันที
-    loadPresetToCustomDeck('set1');
+    loadPresetToCustomDeck('neutral_test');
     renderCardsGallery();
     initFirebaseConnection();
   </script>
