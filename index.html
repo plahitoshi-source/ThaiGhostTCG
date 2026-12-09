@@ -29,23 +29,37 @@
   <!-- Toast แจ้งเตือน -->
   <div id="toast-box" class="fixed bottom-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900/95 border border-amber-400 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl"></div>
 
-  <!-- Modal สับกองการ์ดก่อนเริ่มเกม (Pre-Game Deck & Mana Shuffle) -->
-  <div id="pregame-shuffle-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border-2 border-amber-400 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4 text-center">
-      <div class="text-2xl">🔀</div>
-      <h3 class="text-base sm:text-lg font-extrabold text-amber-300">เตรียมพร้อมก่อนเริ่มเกม</h3>
-      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-        กดปุ่มด้านล่างเพื่อทำการ <strong>สับกองการ์ดหลัก (40 ใบ)</strong> และ <strong>สับกองการ์ดมานา (10 ใบ)</strong> ก่อนเริ่มเทิร์นที่ 1
+  <!-- Modal สับกองการ์ดครั้งเดียว & มูลิแกนก่อนเริ่มเกม (Pre-Game Shuffle & Mulligan) -->
+  <div id="pregame-shuffle-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-3.5 text-center max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-center gap-2">
+        <span class="text-xl">🔀</span>
+        <h3 class="text-base sm:text-lg font-extrabold text-amber-300">เตรียมพร้อมก่อนเริ่มเกม: สับกองครั้งเดียว &amp; มูลิแกน</h3>
+      </div>
+      <p id="pregame-step-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <strong>ขั้นที่ 1:</strong> กดปุ่มสับกองการ์ดหลัก (40 ใบ) และกองมานา (10 ใบ) <strong>(ทำได้ครั้งเดียวก่อนเริ่มเกม)</strong>
       </p>
-      <div id="pregame-shuffle-status" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-sky-300 font-bold">
+      <div id="pregame-shuffle-status" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-sky-300 font-bold">
         สถานะ: กองการ์ดพร้อมสับก่อนเปิดสนาม
       </div>
+
+      <!-- พื้นที่แสดงไพ่เริ่มต้น 5 ใบสำหรับ Mulligan (แสดงหลังสับกองแล้ว) -->
+      <div id="mulligan-hand-section" class="hidden flex flex-col gap-2 bg-slate-950/90 border border-amber-500/30 rounded-xl p-3">
+        <div class="text-xs font-extrabold text-amber-300">
+          🃏 ขั้นที่ 2: มูลิแกน (Mulligan) — คลิกเลือกไพ่บนมือเริ่มต้นที่ต้องการเปลี่ยน (เลือกได้ 0–5 ใบ)
+        </div>
+        <div id="mulligan-cards-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2.5"></div>
+        <div id="mulligan-selected-count" class="text-[11px] text-slate-400">
+          เลือกเปลี่ยนไพ่: <strong class="text-rose-300">0</strong> ใบ (หากไม่เปลี่ยน กดเริ่มเทิร์นที่ 1 ได้เลย)
+        </div>
+      </div>
+
       <div class="flex flex-col gap-2">
-        <button type="button" id="btn-pregame-shuffle" onclick="performPreGameShuffle()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer transition">
-          🔀 สับกองการ์ดหลัก &amp; กองมานา (ก่อนเริ่มเกม)
+        <button type="button" id="btn-pregame-shuffle" onclick="performPreGameShuffle()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer transition">
+          🔀 สับกองการ์ดหลัก &amp; กองมานา (สับได้ 1 ครั้ง)
         </button>
         <button type="button" id="btn-pregame-start" onclick="confirmStartAfterShuffle()" class="hidden w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer transition">
-          ⚔️ เปิดไพ่ขึ้นมือ &amp; เริ่มเทิร์นที่ 1!
+          ⚔️ ยืนยันมือเริ่มต้น &amp; เข้าสู่เทิร์นที่ 1!
         </button>
       </div>
     </div>
@@ -83,7 +97,7 @@
         <span class="text-2xl">👻</span>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold text-amber-300 leading-tight">THAI GHOST TCG</h1>
-          <p class="text-[11px] text-slate-400">คลังการ์ด 74 แบบ • สนามรบ 5 เลน • ระบบโต้กลับ &amp; เด็คผสม</p>
+          <p class="text-[11px] text-slate-400">คลังการ์ด 74 แบบ • สนามรบ 5 เลน • ระบบ Mana Zone อัตโนมัติ</p>
         </div>
       </div>
 
@@ -153,9 +167,9 @@
 
         <!-- สรุปกติกาการเล่นย่อ -->
         <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 flex flex-col gap-1.5">
-          <div class="font-extrabold text-amber-300">📜 กติกาสนามรบ 5 เลน (Quick Guide)</div>
+          <div class="font-extrabold text-amber-300">📜 กติกาสนามรบ 5 เลน &amp; ระบบ Mana Zone</div>
           <ul class="list-disc list-inside space-y-1 text-slate-400">
-            <li><strong class="text-slate-200">ระบบมานา (Spirit Mana):</strong> กด <span class="text-sky-300 font-bold">+1 มานา</span> ได้เทิร์นละ 1 ครั้ง (จั่วจากกองมานา 10 ใบ) เพื่อเพิ่มมานาสูงสุดและมานาปัจจุบัน</li>
+            <li><strong class="text-slate-200">ระบบ Mana Zone อัตโนมัติ:</strong> กองมานา 10 ใบจะถูกสับก่อนเริ่มเกม และระบบจะ <span class="text-sky-300 font-bold">พลิกเปิดการ์ดมานาใบบนสุดให้อัตโนมัติทุกต้นเทิร์น</span> (1/10 → 10/10)</li>
             <li><strong class="text-slate-200">การลงการ์ด:</strong> คลิกเลือกการ์ดบนมือ แล้วคลิกเลือกช่องเลนที่ 1–5 เพื่ออัญเชิญวิญญาณ, วางสถานที่, สวมใส่เครื่องราง หรือร่ายอาคม</li>
             <li><strong class="text-slate-200">การต่อสู้:</strong> คลิกวิญญาณฝ่ายเราที่พร้อมโจมตี แล้วกดโจมตีศัตรูในเลนตรงข้าม (หรือตีเข้า HP ผู้เล่นโดยตรงหากเลนว่าง)</li>
           </ul>
@@ -214,9 +228,9 @@
     </section>
 
     <!-- ==================== TAB 2: BATTLE ARENA ==================== -->
-    <section id="tab-arena" class="hidden flex flex-col gap-3">
+    <section id="tab-arena" class="hidden flex flex-col gap-2.5">
       <!-- แถบสถานะคู่ต่อสู้ -->
-      <div class="bg-slate-900/95 border border-rose-500/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="bg-slate-900/95 border border-rose-500/40 rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-3">
           <span class="text-xl">👹</span>
           <div>
@@ -224,11 +238,12 @@
             <div class="text-[11px] text-slate-400">
               บนมือ: <strong id="opp-hand-count" class="text-white">5</strong> |
               กองหลัก: <strong id="opp-deck-count" class="text-white">35</strong> |
+              เปิดมานา: <strong id="opp-mana-opened-count" class="text-sky-300">1/10</strong> |
               สุสาน: <strong id="opp-grave-count" class="text-white">0</strong>
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5">
           <span class="px-3 py-1 rounded-xl bg-blue-950 border border-blue-500/50 text-blue-200 text-xs font-extrabold">
             💎 มานา: <span id="opp-mana-label">1/1</span>
           </span>
@@ -241,41 +256,37 @@
       <!-- กระดาน 5 เลน -->
       <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5" id="battlefield-lanes"></div>
 
+      <!-- ช่องวางการ์ดมานา (Mana Zone 10 ช่อง) -->
+      <div class="bg-slate-950/95 border border-sky-500/40 rounded-2xl px-3.5 py-2.5 flex flex-col gap-2 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm">💎</span>
+            <span class="text-xs font-extrabold text-sky-300">ช่องวางการ์ดมานา (MANA ZONE — เปิดอัตโนมัติทุกต้นเทิร์น)</span>
+            <span id="mana-zone-progress-badge" class="px-2 py-0.5 rounded-full bg-sky-950 border border-sky-500/50 text-[11px] font-extrabold text-sky-200">
+              เปิดแล้ว 1 / 10 ใบ (เหลือ 9 ใบ)
+            </span>
+          </div>
+          <span class="text-[10px] text-slate-400">คลิกที่การ์ดมานาที่เปิดแล้วเพื่อดูความสามารถ</span>
+        </div>
+        <div id="player-mana-zone-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+      </div>
+
       <!-- แถบควบคุมและสถานะผู้เล่น -->
       <div class="bg-slate-900/95 border border-emerald-500/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-3">
           <span class="text-xl">🧙‍♂️</span>
           <div>
-            <div class="text-xs sm:text-sm font-extrabold text-emerald-300">ฝั่งเรา (ผู้เล่น)</div>
-          <div class="text-[11px] text-slate-400">
-            กองหลัก: <strong id="my-deck-count" class="text-white">35</strong> |
-            กองมานา: <strong id="my-mana-deck-count" class="text-sky-300">9</strong> |
-            สุสาน: <strong id="my-grave-count" class="text-white">0</strong>
-          </div>
-          <div id="last-revealed-mana" class="text-[11px] text-amber-300 font-bold mt-0.5">
-            💎 มานาเริ่มต้น: สับกอง 10 ใบแล้ว
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-500/60 text-emerald-200 text-xs sm:text-sm font-extrabold">
-          ❤️ HP: <span id="my-hp-label">25</span>
-        </span>
-        <span class="px-3 py-1.5 rounded-xl bg-blue-950 border border-blue-500/50 text-blue-200 text-xs sm:text-sm font-extrabold">
-          💎 มานา: <span id="my-mana-label">1/1</span>
-        </span>
-        <button type="button" id="btn-charge-mana" onclick="chargeManaFromDeck()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-extrabold text-xs cursor-pointer">
-          +1 มานา (เปิดใบบนสุด)
-        </button>
-        <button type="button" id="btn-end-turn" onclick="endPlayerTurn()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs cursor-pointer">
-          ⏭️ จบเทิร์น
-        </button>
-        <button type="button" onclick="leaveMatchToLobby()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
-          🚪 ออก
-        </button>
-      </div>
-    </div>
+            <div class="text-xs sm:text-sm font-extrabold text-emerald-300">ฝั่งเรา (ผู้เล่น) • เทิร์นที่ <span id="turn-number-label">1</span></div>
+            <div class="text-[11px] text-slate-400">
+              กองหลัก: <strong id="my-deck-count" class="text-white">35</strong> |
+              กองมานาที่เหลือ: <strong id="my-mana-deck-count" class="text-sky-300">9</strong> |
+              <button type="button" onclick="openGraveyardModal('player')" class="underline decoration-amber-400 text-amber-200 hover:text-amber-300 cursor-pointer font-bold">
+                🪦 สุสาน: <strong id="my-grave-count" class="text-white">0</strong> (คลิกดู)
+              </button>
+            </div>
+            <div id="last-revealed-mana" class="text-[11px] text-amber-300 font-bold mt-0.5">
+              💎 มานาต้นเทิร์น: เปิดอัตโนมัติ
+            </div>
           </div>
         </div>
 
@@ -286,10 +297,7 @@
           <span class="px-3 py-1.5 rounded-xl bg-blue-950 border border-blue-500/50 text-blue-200 text-xs sm:text-sm font-extrabold">
             💎 มานา: <span id="my-mana-label">1/1</span>
           </span>
-          <button type="button" id="btn-charge-mana" onclick="chargeManaFromDeck()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-extrabold text-xs cursor-pointer">
-            +1 มานา
-          </button>
-          <button type="button" id="btn-end-turn" onclick="endPlayerTurn()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs cursor-pointer">
+          <button type="button" id="btn-end-turn" onclick="endPlayerTurn()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs cursor-pointer shadow">
             ⏭️ จบเทิร์น
           </button>
           <button type="button" onclick="leaveMatchToLobby()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
@@ -298,7 +306,7 @@
         </div>
       </div>
 
-      <!-- แถบคำแนะนำการเลือกเป้าหมาย & บันทึกการต่อสู้ -->
+      <!-- การ์ดบนมือ & บันทึกการต่อสู้ -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
         <div class="lg:col-span-2 bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2">
           <div class="flex items-center justify-between">
@@ -455,7 +463,7 @@
       { num: '#070', set: 'neutral', type: 'location', cost: 2, name: 'ทางสามแพร่งอาถรรพ์', atk: 0, hp: 0, desc: 'จุดบรรจบวิญญาณ: ย้ายเลนฟรี + จบเทิร์นจั่ว 1 ใบหากมีวิญญาณยืนอยู่' },
 
       // Mana Cards (#M01 - #M04)
-      { num: '#M01', set: 'mana', type: 'mana', cost: 0, name: 'ธูปเทียนเครื่องเซ่น', atk: 0, hp: 0, desc: 'การ์ดมานา: เพิ่มมานาสูงสุด +1' },
+      { num: '#M01', set: 'mana', type: 'mana', cost: 0, name: 'ธูปเทียนเครื่องเซ่น', atk: 0, hp: 0, desc: 'การ์ดมานา: เพิ่มมานาสูงสุด +1 เมื่อถูกเปิดขึ้นต้นเทิร์น' },
       { num: '#M02', set: 'mana', type: 'mana', cost: 0, name: 'ขันครูบายศรี', atk: 0, hp: 0, desc: 'การ์ดมานา: เพิ่มมานาสูงสุด +1 และฟื้นฟู HP ผู้เล่น +1' },
       { num: '#M03', set: 'mana', type: 'mana', cost: 0, name: 'ตะเกียงน้ำมันพราย', atk: 0, hp: 0, desc: 'การ์ดมานา: เพิ่มมานาสูงสุด +1 และวิญญาณตัวแรกที่ลงในเทิร์นนี้ได้ +1 ATK' },
       { num: '#M04', set: 'mana', type: 'mana', cost: 0, name: 'กองฟอนเชิงตะกอน', atk: 0, hp: 0, desc: 'การ์ดมานา: เพิ่มมานาสูงสุด +1 และส่งการ์ดใบบนสุดของกองหลัก 1 ใบลงสุสาน' }
@@ -567,13 +575,14 @@
 
     // ==================== STATE หลักของเกม ====================
     let activeDeckKey = 'hybrid_reanimator';
-    let customDeckCounts = {}; // { '#001': 2, ... }
+    let customDeckCounts = {};
     let builderFilter = 'all';
 
     let gameState = null;
     let selectedHandIndex = null;
     let selectedAttackerLane = null;
     let pendingInterruptResolver = null;
+    let pendingMatchSetup = null;
 
     function showToast(msg) {
       const box = document.getElementById('toast-box');
@@ -666,58 +675,134 @@
       return '💎';
     }
 
-    // ==================== เริ่มเกม & ระบบสนามรบ ====================
-    let pendingMatchSetup = null;
-
+    // ==================== เริ่มเกม: สับกองครั้งเดียว & มูลิแกน ====================
     function startSoloAiMatch() {
       const aiDeckKey = document.getElementById('solo-ai-deck-select').value;
       pendingMatchSetup = {
         playerDeckKey: activeDeckKey,
         aiDeckKey: aiDeckKey,
-        shuffled: false
+        shuffled: false,
+        initialHand: [],
+        remainingDeck: [],
+        mulliganSelected: new Set()
       };
+      document.getElementById('pregame-step-desc').innerHTML =
+        '<strong>ขั้นที่ 1:</strong> กดปุ่มสับกองการ์ดหลัก (40 ใบ) และกองมานา (10 ใบ) <strong>(ทำได้ครั้งเดียวก่อนเริ่มเกม)</strong>';
       document.getElementById('pregame-shuffle-status').textContent = 'สถานะ: รอการสับกองการ์ดหลัก (40 ใบ) และกองมานา (10 ใบ)';
-      document.getElementById('btn-pregame-shuffle').classList.remove('hidden');
+      const shuffleBtn = document.getElementById('btn-pregame-shuffle');
+      shuffleBtn.disabled = false;
+      shuffleBtn.textContent = '🔀 สับกองการ์ดหลัก & กองมานา (สับได้ 1 ครั้ง)';
+      shuffleBtn.classList.remove('hidden');
+      document.getElementById('mulligan-hand-section').classList.add('hidden');
       document.getElementById('btn-pregame-start').classList.add('hidden');
       document.getElementById('pregame-shuffle-modal').classList.remove('hidden');
     }
 
     function performPreGameShuffle() {
-      if (!pendingMatchSetup) return;
+      if (!pendingMatchSetup || pendingMatchSetup.shuffled) return;
       pendingMatchSetup.pDeck = expandDeckRecipe(pendingMatchSetup.playerDeckKey);
       pendingMatchSetup.aiDeck = expandDeckRecipe(pendingMatchSetup.aiDeckKey);
       pendingMatchSetup.shuffled = true;
+      pendingMatchSetup.initialHand = pendingMatchSetup.pDeck.main.slice(0, 5);
+      pendingMatchSetup.remainingDeck = pendingMatchSetup.pDeck.main.slice(5);
+      pendingMatchSetup.mulliganSelected = new Set();
 
-      const firstMana = pendingMatchSetup.pDeck.mana[0];
+      const shuffleBtn = document.getElementById('btn-pregame-shuffle');
+      shuffleBtn.disabled = true;
+      shuffleBtn.textContent = '🔒 สับกองเรียบร้อยแล้ว (1/1 ครั้ง)';
+
+      document.getElementById('pregame-step-desc').innerHTML =
+        '<strong>ขั้นที่ 2:</strong> เลือกไพ่บนมือเริ่มต้นที่ต้องการเปลี่ยน (<strong>Mulligan</strong>) แล้วกดปุ่มยืนยันเพื่อเริ่มเทิร์นที่ 1';
       document.getElementById('pregame-shuffle-status').innerHTML =
-        `✅ สับกองการ์ดหลัก 40 ใบ และกองมานา 10 ใบเรียบร้อย!<br/><span class="text-amber-300">💎 มานาใบแรกที่จะเปิดในเทิร์น 1: ${firstMana ? `${firstMana.num} ${firstMana.name}` : 'ธูปเทียนเครื่องเซ่น'}</span>`;
-      document.getElementById('btn-pregame-shuffle').textContent = '🔀 สับใหม่อีกครั้ง (ก่อนเริ่มเกม)';
+        '✅ สับกองการ์ดหลัก 40 ใบ และกองมานา 10 ใบเรียบร้อยแล้ว!<br/><span class="text-amber-300">💎 กองมานา 10 ใบพร้อมพลิกเปิดอัตโนมัติในช่อง Mana Zone ทุกต้นเทิร์น</span>';
+
+      document.getElementById('mulligan-hand-section').classList.remove('hidden');
       document.getElementById('btn-pregame-start').classList.remove('hidden');
+      renderMulliganCards();
+    }
+
+    function toggleMulliganCard(idx) {
+      if (!pendingMatchSetup || !pendingMatchSetup.shuffled) return;
+      if (pendingMatchSetup.mulliganSelected.has(idx)) {
+        pendingMatchSetup.mulliganSelected.delete(idx);
+      } else {
+        pendingMatchSetup.mulliganSelected.add(idx);
+      }
+      renderMulliganCards();
+    }
+
+    function renderMulliganCards() {
+      if (!pendingMatchSetup) return;
+      const grid = document.getElementById('mulligan-cards-grid');
+      const sel = pendingMatchSetup.mulliganSelected;
+      grid.innerHTML = pendingMatchSetup.initialHand.map((card, idx) => {
+        const isMarked = sel.has(idx);
+        return `
+          <div onclick="toggleMulliganCard(${idx})" class="rounded-xl border-2 ${isMarked ? 'border-rose-500 bg-rose-950/50 -translate-y-1' : 'border-emerald-500/60 bg-slate-900'} p-1.5 flex flex-col justify-between cursor-pointer transition select-none">
+            <div class="flex items-center justify-between text-[10px] font-extrabold">
+              <span class="w-4 h-4 rounded-full bg-blue-950 border border-amber-400 text-white flex items-center justify-center">${card.cost}</span>
+              <span class="text-slate-400">${card.num}</span>
+            </div>
+            <div class="my-1 h-12 sm:h-16 rounded-lg bg-slate-950 overflow-hidden flex items-center justify-center relative">
+              <img src="${getArtUrl(card.num)}" onerror="this.style.display='none'" class="w-full h-full object-cover" />
+              <span class="text-base">${getCardEmoji(card.type)}</span>
+              ${isMarked ? '<div class="absolute inset-0 bg-rose-950/75 flex items-center justify-center text-[10px] font-extrabold text-rose-200">🔄 เปลี่ยนใบนี้</div>' : ''}
+            </div>
+            <div class="text-[10px] font-extrabold text-amber-200 truncate">${card.name}</div>
+            <div class="text-[9px] font-bold ${isMarked ? 'text-rose-300' : 'text-emerald-300'} mt-0.5">
+              ${isMarked ? 'จะสับคืนกอง' : 'เก็บไว้บนมือ'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('mulligan-selected-count').innerHTML =
+        `เลือกเปลี่ยนไพ่: <strong class="text-rose-300">${sel.size}</strong> ใบ (หากไม่เปลี่ยน กดเริ่มเทิร์นที่ 1 ได้เลย)`;
+      document.getElementById('btn-pregame-start').textContent = sel.size > 0
+        ? `🔄 เปลี่ยนไพ่ ${sel.size} ใบ (Mulligan) & เริ่มเทิร์นที่ 1!`
+        : '⚔️ เก็บไพ่ทั้งหมด & เริ่มเทิร์นที่ 1!';
     }
 
     function confirmStartAfterShuffle() {
       if (!pendingMatchSetup || !pendingMatchSetup.shuffled) return;
       document.getElementById('pregame-shuffle-modal').classList.add('hidden');
 
-      const { pDeck, aiDeck, aiDeckKey } = pendingMatchSetup;
-      const initialPlayerMana = pDeck.mana[0];
-      const initialAiMana = aiDeck.mana[0];
+      const { pDeck, aiDeck, aiDeckKey, initialHand, remainingDeck, mulliganSelected } = pendingMatchSetup;
+
+      let finalHand = [];
+      let returnedCards = [];
+      initialHand.forEach((c, idx) => {
+        if (mulliganSelected.has(idx)) returnedCards.push(c);
+        else finalHand.push(c);
+      });
+
+      let finalDeck = [...remainingDeck];
+      if (returnedCards.length > 0) {
+        finalDeck = shuffleArray([...finalDeck, ...returnedCards]);
+        for (let i = 0; i < returnedCards.length; i++) {
+          if (finalDeck.length > 0) finalHand.push(finalDeck.shift());
+        }
+      }
+
+      const mulliganLog = returnedCards.length > 0
+        ? ` • มูลิแกนเปลี่ยนไพ่ ${returnedCards.length} ใบ`
+        : ' • ไม่เปลี่ยนไพ่เริ่มต้น';
 
       gameState = {
         turn: 1,
         currentTurn: 'player',
-        logs: [`⚔️ สับกองก่อนเริ่มเกมเรียบร้อย! มานาเริ่มต้นเทิร์น 1: [${initialPlayerMana?.num} ${initialPlayerMana?.name}]`],
+        logs: [`⚔️ สับกองก่อนเริ่มเกมเรียบร้อย${mulliganLog}`],
         player: {
           hp: 25,
           maxHp: 25,
-          mana: 1,
-          maxMana: 1,
-          chargedThisTurn: false,
+          mana: 0,
+          maxMana: 0,
           nextSpiritBonusAtk: 0,
-          lastManaCard: initialPlayerMana || null,
-          deck: pDeck.main.slice(5),
-          manaDeck: pDeck.mana.slice(1),
-          hand: pDeck.main.slice(0, 5),
+          lastManaCard: null,
+          deck: finalDeck,
+          manaDeck: [...pDeck.mana], // กองมานา 10 ใบที่สับแล้ว รอเปิดทีละใบอัตโนมัติ
+          manaZone: [], // การ์ดมานาที่ถูกเปิดวางเรียงบนกระดานแล้ว
+          hand: finalHand,
           graveyard: [],
           lanes: [null, null, null, null, null],
           locations: [null, null, null, null, null]
@@ -725,18 +810,23 @@
         ai: {
           hp: 25,
           maxHp: 25,
-          mana: 1,
-          maxMana: 1,
+          mana: 0,
+          maxMana: 0,
           nextSpiritBonusAtk: 0,
-          lastManaCard: initialAiMana || null,
+          lastManaCard: null,
           deck: aiDeck.main.slice(5),
-          manaDeck: aiDeck.mana.slice(1),
+          manaDeck: [...aiDeck.mana],
+          manaZone: [],
           hand: aiDeck.main.slice(0, 5),
           graveyard: [],
           lanes: [null, null, null, null, null],
           locations: [null, null, null, null, null]
         }
       };
+
+      // เปิดการ์ดมานาใบที่ 1/10 ของทั้งสองฝั่งให้อัตโนมัติสำหรับเทิร์นที่ 1
+      autoRevealNextManaCard('player');
+      autoRevealNextManaCard('ai');
 
       pendingMatchSetup = null;
       selectedHandIndex = null;
@@ -752,12 +842,22 @@
       if (gameState.logs.length > 30) gameState.logs.pop();
     }
 
-    function resolveManaCardReveal(sideKey, manaCard) {
+    // พลิกเปิดการ์ดมานาใบบนสุดให้อัตโนมัติทุกต้นเทิร์น (Hearthstone-style แต่ดึงจากกองมานา 10 ใบ)
+    function autoRevealNextManaCard(sideKey) {
       const side = gameState[sideKey];
       const who = sideKey === 'player' ? 'คุณ' : 'AI';
+
+      if (side.manaDeck.length === 0) {
+        side.mana = side.maxMana;
+        addBattleLog(`💎 ${who}เปิดการ์ดมานาครบ 10/10 ใบแล้ว (รีฟิลมานา ${side.mana}/${side.maxMana})`);
+        return;
+      }
+
+      const manaCard = side.manaDeck.shift();
+      side.manaZone.push(manaCard);
       side.lastManaCard = manaCard;
       side.maxMana = Math.min(10, side.maxMana + 1);
-      side.mana += 1;
+      side.mana = side.maxMana;
 
       let extraNote = '';
       if (manaCard.num === '#M02') {
@@ -765,7 +865,7 @@
         extraNote = ' • ฟื้นฟู +1 HP!';
       } else if (manaCard.num === '#M03') {
         side.nextSpiritBonusAtk = (side.nextSpiritBonusAtk || 0) + 1;
-        extraNote = ' • วิญญาณตัวถัดไปในเทิร์นนี้ได้ +1 ATK!';
+        extraNote = ' • วิญญาณตัวแรกในเทิร์นนี้ได้ +1 ATK!';
       } else if (manaCard.num === '#M04') {
         if (side.deck.length > 0) {
           const milled = side.deck.pop();
@@ -774,53 +874,11 @@
         }
       }
 
-      addBattleLog(`💎 ${who}เปิดได้ [${manaCard.num} ${manaCard.name}] → มานา ${side.mana}/${side.maxMana}${extraNote}`);
-      if (sideKey === 'player') {
-        showToast(`💎 เปิดได้ ${manaCard.name}${extraNote}`);
+      const openedCount = side.manaZone.length;
+      addBattleLog(`💎 ต้นเทิร์น ${who}เปิดมานาใบที่ ${openedCount}/10: [${manaCard.num} ${manaCard.name}] → มานา ${side.mana}/${side.maxMana}${extraNote}`);
+      if (sideKey === 'player' && gameState.turn > 1) {
+        showToast(`💎 เปิดมานาใบที่ ${openedCount}/10: ${manaCard.name}${extraNote}`);
       }
-    }
-
-    function chargeManaFromDeck() {
-      if (!gameState || gameState.currentTurn !== 'player') return;
-      const p = gameState.player;
-      if (p.chargedThisTurn) {
-        showToast('⚠️ คุณเปิดการ์ดมานาในเทิร์นนี้ไปแล้ว');
-        return;
-      }
-      if (p.manaDeck.length === 0) {
-        showToast('⚠️ การ์ดในกองมานาหมดแล้ว');
-        return;
-      }
-      // เปิดใบบนสุดตามลำดับที่สับไว้ก่อนเริ่มเกม (ไม่มีการสับซ้ำระหว่างเล่น)
-      const revealedMana = p.manaDeck.shift();
-      p.chargedThisTurn = true;
-      resolveManaCardReveal('player', revealedMana);
-      renderBattlefield();
-    }
-
-    function addBattleLog(msg) {
-      if (!gameState) return;
-      gameState.logs.unshift(msg);
-      if (gameState.logs.length > 30) gameState.logs.pop();
-    }
-
-    function chargeManaFromDeck() {
-      if (!gameState || gameState.currentTurn !== 'player') return;
-      const p = gameState.player;
-      if (p.chargedThisTurn) {
-        showToast('⚠️ คุณเพิ่มมานาในเทิร์นนี้ไปแล้ว');
-        return;
-      }
-      if (p.manaDeck.length === 0) {
-        showToast('⚠️ การ์ดในกองมานาหมดแล้ว');
-        return;
-      }
-      p.manaDeck.pop();
-      p.maxMana = Math.min(10, p.maxMana + 1);
-      p.mana += 1;
-      p.chargedThisTurn = true;
-      addBattleLog(`💎 คุณเผาเครื่องเซ่น เพิ่มมานาเป็น ${p.mana}/${p.maxMana}`);
-      renderBattlefield();
     }
 
     function selectHandCard(index) {
@@ -842,9 +900,7 @@
     function onPlayerLaneClick(laneIdx) {
       if (!gameState || gameState.currentTurn !== 'player') return;
       const p = gameState.player;
-      const opp = gameState.ai;
 
-      // กรณีเลือกการ์ดบนมืออยู่ -> ลงการ์ดลงเลนนี้
       if (selectedHandIndex !== null) {
         const card = p.hand[selectedHandIndex];
         if (!card) return;
@@ -908,6 +964,19 @@
         }
 
         if (card.type === 'spell') {
+          // ตรวจสอบเงื่อนไขก่อนร่ายอาคมปลุกชีพ (#011, #059) เพื่อไม่ให้เสียมานาและการ์ดฟรี
+          if (card.num === '#011' || card.num === '#059') {
+            const maxC = card.num === '#011' ? 2 : 4;
+            const hasTarget = p.graveyard.some(c => c.type === 'spirit' && c.cost <= maxC);
+            if (!hasTarget) {
+              showToast(`⚠️ ในสุสานยังไม่มีวิญญาณค่าร่าย ≤ ${maxC} ให้ปลุกชีพ!`);
+              return;
+            }
+            if (p.lanes[laneIdx]) {
+              showToast(`⚠️ เลน ${laneIdx + 1} ไม่ว่าง กรุณาเลือกเลนฝั่งเราที่ว่างอยู่`);
+              return;
+            }
+          }
           p.mana -= card.cost;
           p.hand.splice(selectedHandIndex, 1);
           p.graveyard.push(card);
@@ -918,7 +987,7 @@
         }
       }
 
-      // กรณีเลือกผู้โจมตีอยู่แล้วคลิกเลนว่างฝั่งเรา -> ย้ายเลน (Shift)
+      // ย้ายเลน (Shift)
       if (selectedAttackerLane !== null && selectedAttackerLane !== laneIdx && !p.lanes[laneIdx]) {
         const unit = p.lanes[selectedAttackerLane];
         const freeShift = p.locations[selectedAttackerLane]?.num === '#070' || p.locations[laneIdx]?.num === '#070';
@@ -1099,7 +1168,6 @@
       const attacker = side.lanes[attackerLane];
       if (!attacker) return;
 
-      // หากมีการโต้กลับด้วย #065 ยันต์สะท้อนอาคม
       if (counterSpell && counterSpell.num === '#065') {
         attacker.canAttack = false;
         attacker.currentHp -= 2;
@@ -1111,7 +1179,6 @@
         return;
       }
 
-      // หากมีการโต้กลับด้วย #066 หุ่นฟางรับแทน
       if (counterSpell && counterSpell.num === '#066' && !opp.lanes[targetLaneIdx]) {
         opp.lanes[targetLaneIdx] = createUnitInstance({
           num: '#TOKEN', set: 'neutral', type: 'spirit', cost: 0,
@@ -1184,7 +1251,6 @@
 
     function endPlayerTurn() {
       if (!gameState || gameState.currentTurn !== 'player') return;
-      // เอฟเฟกต์จบเทิร์นของสถานที่ฝั่งเรา
       for (let i = 0; i < 5; i++) {
         const loc = gameState.player.locations[i];
         if (loc?.num === '#015') {
@@ -1208,17 +1274,14 @@
       const ai = gameState.ai;
       const p = gameState.player;
 
-      // AI เปิดใบบนสุดจากกองมานาตามลำดับที่สับไว้ก่อนเริ่มเกม
-      ai.mana = ai.maxMana;
+      // ต้นเทิร์น AI: เปิดการ์ดมานาใบถัดไปอัตโนมัติ (ถ้าเทิร์น > 1 เพราะเทิร์น 1 เปิดตอนเริ่มเกมแล้ว)
       ai.nextSpiritBonusAtk = 0;
-      if (ai.manaDeck.length > 0) {
-        const aiManaCard = ai.manaDeck.shift();
-        resolveManaCardReveal('ai', aiManaCard);
+      if (gameState.turn > 1) {
+        autoRevealNextManaCard('ai');
       }
       drawCard('ai', 1);
       ai.lanes.forEach(u => { if (u) u.canAttack = true; });
 
-      // ต้นเทิร์นสถานที่ AI
       for (let i = 0; i < 5; i++) {
         if (ai.locations[i]?.num === '#063' && ai.lanes[i]) {
           ai.lanes[i].currentAtk += 1;
@@ -1226,7 +1289,6 @@
         }
       }
 
-      // AI ลงการ์ดจากมือ
       for (let h = ai.hand.length - 1; h >= 0; h--) {
         const card = ai.hand[h];
         if (card.cost <= ai.mana && card.type === 'spirit') {
@@ -1248,7 +1310,6 @@
 
       renderBattlefield();
 
-      // AI สั่งโจมตีทีละเลน (เปิดโอกาสให้ผู้เล่นกด Interrupt ถ้ามี #065 หรือ #066)
       for (let i = 0; i < 5; i++) {
         const attacker = ai.lanes[i];
         if (!attacker || !attacker.canAttack) continue;
@@ -1272,11 +1333,11 @@
         if (p.hp <= 0 || ai.hp <= 0) return;
       }
 
-      // เริ่มเทิร์นใหม่ของผู้เล่น
+      // เริ่มเทิร์นใหม่ของผู้เล่น -> พลิกเปิดการ์ดมานาใบถัดไปใน Mana Zone อัตโนมัติ!
       gameState.turn += 1;
       gameState.currentTurn = 'player';
-      p.mana = p.maxMana;
-      p.chargedThisTurn = false;
+      p.nextSpiritBonusAtk = 0;
+      autoRevealNextManaCard('player');
       drawCard('player', 1);
       p.lanes.forEach((u, idx) => {
         if (u) {
@@ -1287,7 +1348,6 @@
           }
         }
       });
-      addBattleLog(`✨ เทิร์นที่ ${gameState.turn} ของคุณ!`);
       renderBattlefield();
     }
 
@@ -1339,16 +1399,18 @@
       switchTab('lobby');
     }
 
-    // ==================== RENDER สนามรบ ====================
+    // ==================== RENDER สนามรบ & MANA ZONE ====================
     function renderBattlefield() {
       if (!gameState) return;
       const p = gameState.player;
       const ai = gameState.ai;
 
+      document.getElementById('turn-number-label').textContent = gameState.turn;
       document.getElementById('opp-hp-label').textContent = ai.hp;
       document.getElementById('opp-mana-label').textContent = `${ai.mana}/${ai.maxMana}`;
       document.getElementById('opp-hand-count').textContent = ai.hand.length;
       document.getElementById('opp-deck-count').textContent = ai.deck.length;
+      document.getElementById('opp-mana-opened-count').textContent = `${ai.manaZone.length}/10`;
       document.getElementById('opp-grave-count').textContent = ai.graveyard.length;
 
       document.getElementById('my-hp-label').textContent = p.hp;
@@ -1360,11 +1422,43 @@
 
       const lastManaEl = document.getElementById('last-revealed-mana');
       if (lastManaEl && p.lastManaCard) {
-        lastManaEl.textContent = `💎 ล่าสุด: ${p.lastManaCard.num} ${p.lastManaCard.name}${p.nextSpiritBonusAtk > 0 ? ' (+1 ATK รอลงวิญญาณ)' : ''}`;
+        lastManaEl.textContent = `💎 ล่าสุด (ใบที่ ${p.manaZone.length}/10): ${p.lastManaCard.num} ${p.lastManaCard.name}${p.nextSpiritBonusAtk > 0 ? ' (+1 ATK รอลงวิญญาณ)' : ''}`;
       }
 
-      document.getElementById('btn-charge-mana').disabled = p.chargedThisTurn || p.manaDeck.length === 0 || gameState.currentTurn !== 'player';
       document.getElementById('btn-end-turn').disabled = gameState.currentTurn !== 'player';
+
+      // วาดช่องวางการ์ดมานา (Mana Zone 10 ช่อง)
+      const openedLen = p.manaZone.length;
+      const remLen = p.manaDeck.length;
+      document.getElementById('mana-zone-progress-badge').textContent = `เปิดแล้ว ${openedLen} / 10 ใบ (เหลือคว่ำอยู่ ${remLen} ใบ)`;
+
+      const manaZoneGrid = document.getElementById('player-mana-zone-grid');
+      manaZoneGrid.innerHTML = Array.from({ length: 10 }, (_, idx) => {
+        const revealedCard = p.manaZone[idx];
+        const isLatest = idx === openedLen - 1;
+        if (revealedCard) {
+          return `
+            <div onclick="openCardDetail('${revealedCard.num}')" title="คลิกเพื่อดูรายละเอียด ${revealedCard.name}" class="rounded-xl border ${isLatest ? 'border-amber-400 ring-2 ring-amber-400/50 bg-sky-950/70' : 'border-sky-500/50 bg-slate-900/90'} p-1 flex flex-col items-center text-center gap-0.5 cursor-pointer hover:border-amber-300 transition">
+              <div class="w-full flex items-center justify-between text-[9px] font-extrabold px-0.5">
+                <span class="text-amber-300">#${idx + 1}</span>
+                <span class="text-sky-300">${revealedCard.num}</span>
+              </div>
+              <div class="w-full h-9 sm:h-11 rounded-lg bg-slate-950 overflow-hidden flex items-center justify-center">
+                <img src="${getArtUrl(revealedCard.num)}" onerror="this.style.display='none'" class="w-full h-full object-cover" />
+                <span class="text-sm">💎</span>
+              </div>
+              <div class="text-[9px] font-bold text-slate-200 truncate w-full leading-tight">${revealedCard.name}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-1 flex flex-col items-center justify-center text-center gap-0.5 opacity-60 min-h-[68px] sm:min-h-[76px]">
+            <span class="text-[9px] font-bold text-slate-500">#${idx + 1}</span>
+            <span class="text-sm opacity-50">🂠</span>
+            <span class="text-[8px] text-slate-500">รอเปิด</span>
+          </div>
+        `;
+      }).join('');
 
       const hint = document.getElementById('action-hint-text');
       if (selectedHandIndex !== null) {
@@ -1385,7 +1479,7 @@
         const isAtkSelected = selectedAttackerLane === i;
 
         return `
-          <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-1.5 sm:p-2 flex flex-col justify-between gap-2 min-h-[250px] sm:min-h-[290px]">
+          <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-1.5 sm:p-2 flex flex-col justify-between gap-2 min-h-[240px] sm:min-h-[275px]">
             <!-- ฝั่งศัตรู -->
             <div onclick="executePlayerAttack(${i})" class="flex-1 rounded-xl border ${selectedAttackerLane !== null ? 'border-rose-400/70 bg-rose-950/20 cursor-pointer hover:bg-rose-900/30' : 'border-slate-800/80 bg-slate-900/50'} p-1.5 flex flex-col justify-between transition">
               <div class="text-[10px] font-bold text-slate-500 flex justify-between">
@@ -1602,6 +1696,32 @@
 
     function closeCardDetailModal() {
       document.getElementById('card-detail-modal').classList.add('hidden');
+    }
+
+    function openGraveyardModal(sideKey) {
+      if (!gameState) return;
+      const list = gameState[sideKey].graveyard;
+      const title = sideKey === 'player' ? '🪦 การ์ดในสุสานของคุณ' : '🪦 การ์ดในสุสานคู่ต่อสู้';
+      document.getElementById('card-detail-content').innerHTML = `
+        <div class="flex flex-col gap-2.5">
+          <h3 class="text-sm font-extrabold text-amber-300">${title} (${list.length} ใบ)</h3>
+          <div class="max-h-64 overflow-y-auto space-y-1.5 text-xs">
+            ${list.length === 0
+              ? '<div class="text-slate-400 text-center py-6">ยังไม่มีการ์ดในสุสาน</div>'
+              : list.map(c => `
+                  <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
+                    <div>
+                      <div class="font-extrabold text-amber-200">${c.num} ${c.name}</div>
+                      <div class="text-[10px] text-slate-400">${c.type === 'spirit' ? `วิญญาณ • ค่าร่าย ${c.cost} (${c.atk}/${c.hp})` : `ค่าร่าย ${c.cost}`}</div>
+                    </div>
+                    <span class="text-base">${getCardEmoji(c.type)}</span>
+                  </div>
+                `).join('')
+            }
+          </div>
+        </div>
+      `;
+      document.getElementById('card-detail-modal').classList.remove('hidden');
     }
 
     function createOnlineRoom() {
